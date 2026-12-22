@@ -7,7 +7,7 @@ POLICY = dict(date="2026-12-17", until="2027-03-18", text="央行在 2026 年 12
               url="https://news.cts.com.tw/cna/money/202612/202612173113046.html", src="中央社")
 
 def main():
-    I, G, J = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor"))
+    I, G, J, D = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor", "gdp"))
     st = json.load(open("db/_status.json", encoding="utf-8")); now = dt.datetime.now(TZ); today = now.strftime("%Y-%m-%d")
     s = {k: v[-1] for k, v in I["series"].items()}; ago = lambda k, n: I["series"][k][-1 - n]
     non, ai, diff = (G["series"][k][-1] for k in ("non", "ai", "diff")); job = J["series"]["mom"][-1]; n_on = sum(x["on"] for x in J["lights"])
@@ -15,7 +15,8 @@ def main():
     a = ("AI 很熱，其他產業只是溫和回升" if non > .2 and diff < 60 else "景氣擴張已經不只靠 AI" if non > .2 else "景氣靠 AI 撐住，其他產業偏弱" if non < -.2 else "AI 很熱，其他產業接近平均") if ai > 1 else \
         ("AI 降溫，其他產業接手" if non > .2 else "AI 與其他產業都偏弱" if non < -.2 else "景氣接近長期平均")
     b = "通膨壓力已經擴散" if hot else "通膨還沒有傳到慢變的價格" if s["cpi"] > 2 else "通膨溫和"
-    view = [f"非 AI 活動指數 {non:+.2f}，AI 指數 {ai:+.2f}。非 AI 細業只有 {diff:.0f}% 在成長。" if diff < 60 else f"非 AI 活動指數 {non:+.2f}，{diff:.0f}% 的非 AI 細業在成長。",
+    gd = f"{D['ql']} GDP 估計年增 {D['est']:.1f}%，上季是 {D['prev']:.1f}%。"
+    view = [gd + f"非 AI 活動指數 {non:+.2f}，AI 指數 {ai:+.2f}。非 AI 細業只有 {diff:.0f}% 在成長。" if diff < 60 else gd + f"非 AI 活動指數 {non:+.2f}，{diff:.0f}% 的非 AI 細業在成長。",
             f"失業率 {J['u']:.2f}%" + (f"，{J['since']} 年以來同月最低" if J["since"] and int(J["month"][:4]) - J["since"] >= 5 else "") + f"。失業給付今年累計年增 {J['ytd']:.0f}%，" + ("增加集中在服務業。" if J["cool"] else "行業之間沒有明顯集中。") + f"警訊燈亮 {n_on} 個。",
             f"CPI 年增 {s['cpi']:.2f}%，黏性物價只有 {s['sticky']:.2f}%。漲價廣度是 {s['wide']:.0f}%，一年前是 {ago('wide', 12):.0f}%。" if not hot else f"CPI 年增 {s['cpi']:.2f}%，黏性物價 {s['sticky']:.2f}%，漲價廣度 {s['wide']:.0f}%。"]
     rate = "就業已經惡化，我們判斷央行不會再升息。" if n_on >= 2 else "所以我們判斷央行沒有急著連續升息的理由。" if not hot and (job < .3 or diff < 60) else "通膨與景氣都支持央行繼續收緊。" if hot and non > .2 else "通膨偏熱但景氣不強，央行的取捨會變難。" if hot else "景氣轉強而通膨溫和，央行有空間觀察。"
@@ -27,8 +28,9 @@ def main():
     except (OSError, ValueError): old = []
     days = [dict(date=today)] + [d for d in old if d["date"] != today][:29]      # daily-desk 的更新紀錄，留 30 天
     out = dict(updated=now.strftime("%Y-%m-%d %H:%M"), days=days, month=I["month"], headline=f"{a}；{b}", h=[a, b], summary=" ".join(view[:3]), view=view, policy=pol,
-        cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, u=J["u"], wage=J["wage"], lights=n_on, growth_month=G["month"],
+        cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, gdp=D["est"], gdp_q=D["q"], gdp_prev=D["prev"], gdp_lo=D["lo"], gdp_hi=D["hi"], u=J["u"], wage=J["wage"], lights=n_on, growth_month=G["month"],
         topics=[dict(id="growth", name="景氣", month=G["month"], h1=G["h1"], lead=G["lead"], spark=dict(months=G["months"][-37:], ai=G["series"]["ai"][-37:], non=G["series"]["non"][-37:])),
+                dict(id="gdp", name="GDP 預估", month=D["q"], h1=D["h1"], lead=D["lead"], spark=dict(months=D["spark"]["months"], gdp=D["spark"]["gdp"])),
                 dict(id="labor", name="就業", month=J["month"], h1=J["h1"], lead=J["lead"], spark=dict(months=J["months"][-61:], level=J["series"]["level"][-61:], mom=J["series"]["mom"][-61:])),
                 dict(id="inflation", name="通膨", month=I["month"], h1=I["h1"], lead=I["lead"], spark=dict(months=I["months"][-37:], cpi=I["series"]["cpi"][-37:], sticky=I["series"]["sticky"][-37:]))],
         db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "error", "checked")}) for k, v in st.items()],

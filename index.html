@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>台灣景氣儀表</title>
-<meta name="description" content="把美國地區聯準銀行的指標做成台灣版。AI 與非 AI 分開看景氣，並追蹤就業與基礎通膨。全部使用政府公開資料。">
+<meta name="description" content="把美國地區聯準銀行的指標做成台灣版。AI 與非 AI 分開看景氣，並預估 GDP、追蹤就業與基礎通膨。全部使用政府公開資料。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
@@ -19,7 +19,7 @@
 
 <section class="band"><div class="wrap"><h2>合起來看</h2><p class="sub">文字依固定規則由數據產生。</p><ul class="view" id="view"></ul><p class="note" id="pol" style="margin:8px 0 0"></p></div></section>
 
-<section class="band"><div class="wrap"><h2>各主題</h2><p class="sub">金融與預期的頁面還在製作。</p><div class="tri" id="topics"></div></div></section>
+<section class="band"><div class="wrap"><h2>各主題</h2><p class="sub">金融與預期的頁面還在製作。</p><div class="duo" id="topics"></div></div></section>
 
 <section class="band"><div class="wrap"><h2>資料庫狀態</h2><p class="sub">每個來源各自更新。官方修正舊數字時，新舊版本都保留。</p>
   <details><summary id="dsum"></summary><div class="tw"><table><thead><tr><th>資料</th><th>最新一期</th><th class="hs">起點</th><th class="n hs">序列數</th><th>狀態</th></tr></thead><tbody id="db"></tbody></table></div></details>
@@ -31,12 +31,12 @@ nav('index');
 load('data/index.json',D=>{
   $('mo').textContent=`更新 ${D.updated}`;pill(D.sources_ok,D.sources);
   $('h1').textContent=D.h.join('，');$('lead').textContent=`景氣資料到 ${ym(D.growth_month)}，就業與物價資料到 ${ym(D.month)}。`;
-  kpi([['非 AI 活動指數',sg(D.non),`半年前 ${sg(D.non_prev)}`],['AI 活動指數',sg(D.ai),'0 是長期平均'],['失業率',f(D.u)+'%',`警訊燈亮 ${D.lights} 個`],['CPI 年增率',f(D.cpi)+'%',`黏性物價 ${f(D.sticky)}%`]]);
+  kpi([['非 AI 活動指數',sg(D.non),`AI 指數 ${sg(D.ai)}`],['GDP 估計年增',f(D.gdp,1)+'%',`${D.gdp_q}，上季 ${f(D.gdp_prev,1)}%`],['失業率',f(D.u)+'%',`警訊燈亮 ${D.lights} 個`],['CPI 年增率',f(D.cpi)+'%',`黏性物價 ${f(D.sticky)}%`]]);
   views(D.view,['景氣','就業','通膨','對利率的看法']);
   if(D.policy)$('pol').append(`政策背景（${D.policy.date}）來源：`,E('a',{href:D.policy.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:D.policy.src}));
-  const C={growth:[['ai','non'],['var(--s2)','var(--s1)'],{ref:0,unit:''}],labor:[['level','mom'],['var(--s1)','var(--s2)'],{ref:0,unit:''}],inflation:[['cpi','sticky'],['var(--s0)','var(--s1)'],{ref:2}]};
-  $('topics').replaceChildren(...D.topics.map(t=>E('article',{class:'topic'},E('div',{class:'hd'},t.name,E('span',{class:'num',text:ym(t.month)})),E('div',{class:'bd'},E('h3',{text:t.h1}),E('p',{text:t.lead}),E('div',{class:'lg',id:'l-'+t.id}),E('div',{class:'plot',id:'p-'+t.id})),E('a',{class:'go',href:t.id+'.html',text:`看${t.name}細節 →`}))));
-  D.topics.forEach(t=>{const [k,c,o]=C[t.id];legend('l-'+t.id,k,c,t.id=='inflation'?'2% 參考線':'長期平均');line('p-'+t.id,{months:t.spark.months,series:t.spark},k,c,t.spark.months.length,{h:220,aria:t.name+'走勢',...o})});
+  const C={growth:[['ai','non'],['var(--s2)','var(--s1)'],{ref:0,unit:''}],gdp:[['gdp'],['var(--s1)'],{ref:null,lab:qq,d:1}],labor:[['level','mom'],['var(--s1)','var(--s2)'],{ref:0,unit:''}],inflation:[['cpi','sticky'],['var(--s0)','var(--s1)'],{ref:2}]};
+  $('topics').replaceChildren(...D.topics.map(t=>E('article',{class:'topic'},E('div',{class:'hd'},t.name,E('span',{class:'num',text:t.id=='gdp'?t.month:ym(t.month)})),E('div',{class:'bd'},E('h3',{text:t.h1}),E('p',{text:t.lead}),E('div',{class:'lg',id:'l-'+t.id}),E('div',{class:'plot',id:'p-'+t.id})),E('a',{class:'go',href:t.id+'.html',text:`看${t.id=='gdp'?' ':''}${t.name}細節 →`}))));
+  D.topics.forEach(t=>{const [k,c,o]=C[t.id];legend('l-'+t.id,k,c,t.id=='inflation'?'2% 參考線':t.id=='gdp'?null:'長期平均');line('p-'+t.id,{months:t.spark.months,series:t.spark},k,c,t.spark.months.length,{h:220,aria:t.name+'走勢',...o})});
   dbt(D.db);
   $('note').append(E('p',{text:'這個網站把美國地區聯準銀行的指標做成台灣版，全部使用政府公開資料。每天傍晚更新。本站為研究參考，不是投資建議。'}));
 });

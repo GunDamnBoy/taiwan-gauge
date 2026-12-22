@@ -361,5 +361,47 @@
   "first": "2000-01",
   "added": 0,
   "revised": 0
+ },
+ "imports": {
+  "name": "進口（主要貨品）",
+  "org": "財政部",
+  "freq": "M",
+  "checked": "2026-12-22",
+  "changed": "2026-12-22",
+  "ok": true,
+  "error": null,
+  "series": 20,
+  "last": "2026-11",
+  "first": "2001-01",
+  "added": 0,
+  "revised": 0
+ },
+ "tprice": {
+  "name": "進出口物價",
+  "org": "主計總處",
+  "freq": "M",
+  "checked": "2026-12-22",
+  "changed": "2026-12-22",
+  "ok": true,
+  "error": null,
+  "series": 4,
+  "last": "2026-11",
+  "first": "1981-01",
+  "added": 0,
+  "revised": 0
+ },
+ "gdpexp": {
+  "name": "GDP 支出面",
+  "org": "主計總處",
+  "freq": "Q",
+  "checked": "2026-12-22",
+  "changed": "2026-12-22",
+  "ok": true,
+  "error": null,
+  "series": 31,
+  "last": "2026Q3",
+  "first": "1981Q1",
+  "added": 0,
+  "revised": 0
  }
 }

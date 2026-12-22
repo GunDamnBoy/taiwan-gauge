@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GDP 預估｜台灣景氣儀表</title>
+<meta name="description" content="台灣版 GDPNow。每次有新數據就重估當季實質 GDP 年增率，並公開回測誤差。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <nav class="nav" id="nav" aria-label="主題"></nav>
+  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
+  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
+  <div class="kpi" id="kpi"></div>
+</div></header>
+
+<section class="band"><div class="wrap"><h2>我們的看法</h2><p class="sub">文字依固定規則由數據產生，有新數據就更新。</p><ul class="view" id="view"></ul><p class="note" id="of" style="margin:8px 0 0"></p></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>估計值怎麼來的</h2><p class="sub">從季節常態出發，加上每個指標的影響（百分點）。</p><table><tbody id="wf"></tbody></table></div>
+  <div><h2>哪些數據改變了估計</h2><p class="sub" id="psub"></p><table><thead><tr><th>日期</th><th>公布的數據</th><th class="n">影響</th><th class="n">估計 %</th></tr></thead><tbody id="path"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>過去估得準不準</h2><p class="sub">GDP 年增率（%）。估計值只用當時已公布的月份重算。</p><div class="lg" id="lgB"></div><div class="plot" id="pB"></div>
+  <div class="tw" style="margin-top:18px"><table><thead><tr><th>誤差（均方根，百分點）</th><th class="n">2012 年起</th><th class="n">2012–2019</th><th class="n">2023 年起</th></tr></thead><tbody id="use"></tbody></table></div><div class="note" id="unote" style="margin-top:14px"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2 id="mih"></h2><p class="sub">打勾是已公布的月份。</p><table><tbody id="mi"></tbody></table></div>
+  <div><h2>如果接下來的數據變差</h2><p class="sub">假設還沒公布的月份都比目前假設差一個常見的意外幅度（單位都是百分點）。</p><table><tbody id="se"></tbody></table></div>
+</div></section>
+
+<section class="band" id="logs"><div class="wrap"><h2>真正的即時紀錄</h2><p class="sub">每天存下當天的估計，GDP 公布後對照。這裡用的是公布前最後一天的估計。</p><table><thead><tr><th>季別</th><th class="n">估計 %</th><th class="n">實際 %</th><th class="n">差距</th></tr></thead><tbody id="log"></tbody></table></div></section>
+
+<section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
+
+<script src="app.js"></script>
+<script>
+nav('gdp');
+load('data/gdp.json',D=>{
+  const P=D.path,md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
+  $('mo').textContent=`${D.ql}`;$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每日重估';$('pill').className='chip ok';
+  kpi([['本季估計',f(D.est,1)+'%',`上季 ${f(D.prev)}%`],['七成區間',`${f(D.lo,0)}–${f(D.hi,0)}%`,`上下 ${f(D.band,1)} 個百分點`],D.official?['官方預測',f(D.official.v)+'%',`${md(D.official.date)} 主計總處`]:['季節常態',f(D.base,1)+'%','不看月指標'],['已有月資料',`${D.got}/${D.total}`,'四個指標各三個月']]);
+  views(D.view,['現在','我們和官方的差別','接下來看什麼']);if(!D.official)$('view').children[1].querySelector('b').textContent='判斷';
+  if(D.official)$('of').append(`官方預測（${D.official.date}）來源：`,E('a',{href:D.official.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:D.official.src}));
+  const tr=(...c)=>E('tr',{},...c.map((x,i)=>x instanceof Node?x:E('td',{class:i?'n':'',text:x})));
+  const bd=t=>E('td',{},E('b',{text:t})),bn=t=>E('td',{class:'n'},E('b',{text:t}));
+  $('wf').replaceChildren(tr('季節常態：上季 GDP 加上過去五年同季的平均增幅',f(D.base,1)),...D.part.map(p=>tr(p.n,sg(p.v,1))),tr('模型常數',sg(D.const,1)),tr(bd('本季估計'),bn(f(D.est,1)+'%')));
+  $('psub').textContent=`從上一季 GDP 公布（${md(P[0].d)}）起算，依官方公布時程重建。`;
+  $('path').replaceChildren(...P.map(p=>E('tr',{},E('td',{class:'num',text:md(p.d)}),E('td',{text:p.why}),E('td',{class:'n',text:p.dv==null?'':sg(p.dv,1)}),E('td',{class:'n',text:f(p.v,1)}))));
+  legend('lgB',['act','final'],['var(--s0)','var(--s1)']);line('pB',D.bt,['act','final'],['var(--s0)','var(--s1)'],999,{h:300,d:1,lab:qq,aria:'GDP 年增率實際值與模型估計'});
+  $('use').replaceChildren(...D.use.map((u,i)=>tr(i<2?bd(u.n):u.n,f(u.all),f(u.pre),f(u.rec))));
+  const [A,F,R,S]=D.use;
+  $('unote').append(E('p',{text:`有用的地方：月資料到齊後，誤差是 ${f(F.all)} 個百分點，比直接用上季值的 ${f(R.all)} 小 ${f((1-F.all/R.all)*100,0)}%。`}),E('p',{text:`限制一：現在這個時點還缺一半以上的月資料，誤差是 ${f(A.all)}。在 2012 至 2019 年的平穩時期，它${A.pre>S.pre?`還輸給只用季節常態的 ${f(S.pre)}`:`只比季節常態的 ${f(S.pre)} 略好`}。`}),E('p',{text:'限制二：我們試過幾十種組合才選出這個模型，所以回測成績偏樂觀。回測用的也是修正後的數字，不是當年第一次公布的數字。真正的成績要看下面的即時紀錄。'}),E('p',{text:'限制三：亞特蘭大聯準銀行分別預估消費、投資、出口、進口再加總。我們也試了這個作法，在台灣的誤差比較大，因為進口與存貨很難估，所以沒有採用。'}));
+  $('mih').textContent=`這一季的月資料到了 ${D.got}/${D.total}`;const q=+D.q[5],ms=[3*q-2,3*q-1,3*q];
+  $('mi').replaceChildren(E('tr',{},E('th',{text:'指標'}),...ms.map(m=>E('th',{class:'n',text:m+' 月'}))),...Object.entries(D.miss).map(([n,v])=>E('tr',{},E('td',{text:n}),...ms.map(m=>E('td',{class:'n',text:v.includes(m)?'—':'✓'})))));
+  $('se').replaceChildren(...D.sens.map(x=>tr(x.n,'−'+f(x.s,1),sg(x.v,1))));$('se').prepend(E('tr',{},E('th',{text:'指標'}),E('th',{class:'n',text:'年增率少'}),E('th',{class:'n',text:'估計改變'})));
+  if(D.log.length)$('log').replaceChildren(...D.log.map(x=>tr(x.q,f(x.est,1),f(x.act),sg(x.est-x.act,1))));else $('log').replaceChildren(E('tr',{},E('td',{colspan:4,text:`2026 年 12 月 22 日開始記錄。第一筆對照會在 2026 年第四季 GDP 公布後出現。`})));
+  $('note').append(E('p',{text:'起點：上一季的實質 GDP，乘上過去五年同一季的平均季增率。這樣可以處理季節性，也不會被去年單一季的高基期影響。'}),E('p',{text:'修正：工業生產、實質出口（美元出口值除以出口物價）、實質零售與餐飲（扣 CPI）、批發營業額。每個指標都看它的季增率比過去五年同季平均高多少，再用迴歸換算成 GDP。估計視窗是最近 40 季。'}),E('p',{text:'缺的月份：用去年同月乘上最近兩個月的平均年增率補。真的數字公布後，差距就會反映在估計值。'}),E('p',{text:`七成區間：2019 年以來，同一個時點的回測誤差有七成小於 ${f(D.band,1)} 個百分點。更新時間 ${D.updated}。本頁為研究參考，不是投資建議。`}));
+});
+</script>
+</body>
+</html>

@@ -138,14 +138,26 @@ def s_ordergoods():
         for r in rows_csv(get(u))[1:]:
             if "美元" in r[0] and num(r[3]) is not None: yield r[1].strip(), period(r[2], True), num(r[3])
 
-def s_exports():
+def s_exports(i="8380", must=("電子零組件", "資通與視聽產品", "總計")):
     """財政部出口按主要貨品分（百萬美元）。欄名去掉幣別與編號，重複的名稱不收。"""
-    R = rows_csv(get(catalog()["8380"][0])); h = [re.sub(r"^.*/\s*|^\W*\d+[.)）]\s*", "", re.sub(r"^.*/\s*", "", x)) for x in R[0]]
-    if not {"電子零組件", "資通與視聽產品", "總計"} <= set(h): raise RuntimeError(f"欄名改了：{h[-3:]}")
+    R = rows_csv(get(catalog()[i][0])); h = [re.sub(r"^.*/\s*|^\W*\d+[.)）]\s*", "", re.sub(r"^.*/\s*", "", x)) for x in R[0]]
+    if not set(must) <= set(h): raise RuntimeError(f"欄名改了：{h[-3:]}")
     for r in R[1:]:
         m = re.match(r"\s*(\d+)年\s*(\d+)月", r[0])
         for n, x in zip(h[1:], r[1:]) if m else ():
             if num(x) is not None: yield n, f"{int(m[1])+1911}-{int(m[2]):02d}", num(x)
+
+def s_gdpexp():
+    """支出面：各項的實質值、實質年增率、對成長率的貢獻。用項目編號對照，因為子項名稱會重複。"""
+    C = {"1": "民間消費", "2": "政府消費", "3.1": "固定資本形成", "3.2": "存貨變動", "4": "輸出", "4.1": "商品輸出", "5": "輸入", "5.1": "商品輸入", "6": "國內需求", "8": "GDP"}
+    for m in re.finditer(r"<Item>連鎖實質值[^<]*?、(\d+(?:\.\d)?)\.?\D[^<]*</Item><TIME_PERIOD>(\d{4}Q\d)</TIME_PERIOD><FREQ>Q</FREQ><TYPE>([^<]*)</TYPE>\s*<Item_VALUE>([^<]*)<", get(catalog()["6801"][0]).decode("utf-8-sig", "replace")):
+        if m[1] in C and num(m[4]) is not None: yield ("實質年增｜" if "年增" in m[3] else "實質值｜") + C[m[1]], m[2], num(m[4])
+    for m in re.finditer(r"<Item>([^<]*)\(百分點\)</Item><TIME_PERIOD>(\d{4}Q\d)</TIME_PERIOD><FREQ>Q</FREQ><TYPE>原始值</TYPE>\s*<Item_VALUE>([^<]*)<", get(catalog()["6803"][0]).decode("utf-8-sig", "replace")):
+        if num(m[3]) is not None: yield "貢獻｜" + (m[1].replace("-小計", "") if "小計" in m[1] else re.sub(r"^國[內外]淨?需求-", "", m[1])), m[2], num(m[3])
+
+def s_tprice():
+    for i, t in (("14340", "出口物價｜美元"), ("8243", "進口物價｜美元")):
+        yield from ((f"{t}｜{n}", p, v) for n, p, v in dg_xml(get(catalog()[i][0])) if "總指數" in n or "資本" in n)
 
 def s_gdpind():
     for m in re.finditer(r"<Item>[^<]*、([A-S]\.[^<]*|合計|進口稅|加值型營業稅|GDP)\(百分點\)</Item><TIME_PERIOD>(\d{4}Q\d)</TIME_PERIOD><FREQ>Q</FREQ>\s*<Item_VALUE>([^<]*)<", get(catalog()["6692"][0]).decode("utf-8-sig", "replace")):
@@ -185,6 +197,9 @@ SOURCES = {
  "ip4":    ("工業生產指數（細業）", "經濟部", "M", lambda: moea(get(MOEA + "d.csv"), lambda r: r[0] == "生產指數" and len(r[1].strip()) == 4 and 8 <= int(r[1].strip()[:2]) <= 34 and num(r[3]) >= 8901)),
  "ordergoods": ("外銷訂單（分貨品）", "經濟部", "M", s_ordergoods),
  "exports": ("出口（主要貨品）", "財政部", "M", s_exports),
+ "imports": ("進口（主要貨品）", "財政部", "M", lambda: s_exports("8381", ("總計", "機械及電機設備"))),
+ "tprice": ("進出口物價", "主計總處", "M", s_tprice),
+ "gdpexp": ("GDP 支出面", "主計總處", "Q", s_gdpexp),
  "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),
  "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
  "lfs":    ("人力資源調查", "主計總處", "M", s_lfs),
