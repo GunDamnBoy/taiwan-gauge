@@ -1,6 +1,6 @@
 'use strict';
 const $=i=>document.getElementById(i),E=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k=='text'?e.textContent=a[k]:e.setAttribute(k,a[k]);e.append(...c);return e},
-f=(v,d=2)=>v==null?'—':v.toFixed(d),ym=m=>m.replace('-','/'),N={cpi:'CPI',core:'核心 CPI',trim:'截尾平均',med:'中位數（扣房租）',sticky:'黏性物價',flex:'彈性物價',wide:'漲價廣度',ai:'AI',non:'非 AI',all:'總指數',diff:'成長的細業占比',level:'水準',mom:'動能',prod:'製造業生產',emp:'製造業僱用',wage:'經常性薪資',cpi3:'CPI',bi:'行業',bc:'縣市',gdp:'GDP 年增率',act:'實際',now:'季底前十天的估計',final:'公布前一週的估計'};
+f=(v,d=2)=>v==null?'—':v.toFixed(d),ym=m=>m.replace('-','/'),N={cpi:'CPI',core:'核心 CPI',trim:'截尾平均',med:'中位數（扣房租）',sticky:'黏性物價',flex:'彈性物價',wide:'漲價廣度',ai:'AI',non:'非 AI',all:'總指數',diff:'成長的細業占比',level:'水準',mom:'動能',prod:'製造業生產',emp:'製造業僱用',wage:'經常性薪資',cpi3:'CPI',bi:'行業',bc:'縣市',gdp:'GDP 年增率',act:'實際',now:'季底前十天的估計',final:'公布前一週的估計',stress:'壓力指數',fci:'金融情勢指數'};
 const S=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)k=='text'?e.textContent=a[k]:e.setAttribute(k,a[k]);return e};
 const obs=[];
 function line(id,D,keys,cols,n,opt={}){
@@ -24,7 +24,7 @@ function line(id,D,keys,cols,n,opt={}){
   draw();let w=box.clientWidth;const o=new ResizeObserver(()=>{if(box.clientWidth!=w){w=box.clientWidth;draw()}});o.observe(box);obs.push(o);return o}
 const legend=(id,ks,cs,ref)=>$(id).replaceChildren(...ks.map((k,j)=>E('span',{},E('i',{style:'background:'+cs[j]}),N[k])),...(ref?[E('span',{},E('i',{style:'background:repeating-linear-gradient(90deg,var(--mute) 0 5px,transparent 5px 8px)'}),ref)]:[]));
 
-const NAV=[['index','總覽'],['growth','景氣'],['gdp','GDP'],['labor','就業'],['inflation','通膨']];
+const NAV=[['index','總覽'],['growth','景氣'],['gdp','GDP'],['labor','就業'],['finance','金融'],['inflation','通膨']];
 const nav=id=>$('nav').replaceChildren(...NAV.map(([k,t])=>E('a',Object.assign({href:k=='index'?'./':k+'.html',text:t},k==id?{'aria-current':'page'}:{}))));
 const kpi=R=>$('kpi').replaceChildren(...R.map(([t,v,s])=>E('div',{},E('small',{text:t}),E('b',{class:'num',text:v}),E('em',{text:s}))));
 const views=(V,T)=>$('view').replaceChildren(...V.map((t,i)=>E('li',{},E('b',{text:T[i]}),t)));

@@ -147,6 +147,34 @@ def s_exports(i="8380", must=("電子零組件", "資通與視聽產品", "總�
         for n, x in zip(h[1:], r[1:]) if m else ():
             if num(x) is not None: yield n, f"{int(m[1])+1911}-{int(m[2]):02d}", num(x)
 
+def s_twse():
+    """加權指數每日收盤，2007 年起。每月一個請求，只補缺的月份與最近兩個月。"""
+    have = {p[:7] for (_, p) in latest("twse")}; now = dt.datetime.now(TZ); y, m, todo = 2007, 1, []
+    while (y, m) <= (now.year, now.month):
+        todo.append(f"{y}-{m:02d}"); m += 1
+        if m > 12: y, m = y + 1, 1
+    todo = [t for t in todo if t not in have or t in todo[-2:]]; got = 0
+    for t in todo:
+        try: J = json.loads(get(f"https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date={t.replace('-', '')}01&response=json", 2))
+        except (RuntimeError, ValueError): continue
+        for r in J.get("data") or []:
+            a = r[0].strip().split("/"); v = num(r[4])
+            if len(a) == 3 and v: yield "加權指數", f"{int(a[0])+1911}-{a[1]}-{a[2]}", v; got += 1
+        time.sleep(.25)
+    if not got: raise RuntimeError("證交所沒有回應")
+
+def s_margind():
+    """上市融資餘額（億元）。2025 年起補每月最後一個交易日，之後每天補最近五個交易日。"""
+    T = sorted({p for (_, p) in latest("twse") if p >= "2025-01"}); have = {p for (_, p) in latest("margind")}
+    ends = [d for d, n in zip(T, T[1:]) if d[:7] != n[:7]]; got = 0
+    for d in sorted((set(ends + T[-5:]) - have) | {max(have, default=T[-1])}):          # 固定重抓最後一天，確認來源還活著
+        try: J = json.loads(get(f"https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date={d.replace('-', '')}&selectType=MS&response=json", 2))
+        except (RuntimeError, ValueError): continue
+        for r in (J.get("tables") or [{}])[0].get("data") or []:
+            if r[0].startswith("融資金額") and num(r[-1]): yield "上市融資餘額", d, round(num(r[-1]) / 1e5, 2); got += 1
+        time.sleep(1.5)
+    if not got: raise RuntimeError("證交所沒有回應")
+
 def s_gdpexp():
     """支出面：各項的實質值、實質年增率、對成長率的貢獻。用項目編號對照，因為子項名稱會重複。"""
     C = {"1": "民間消費", "2": "政府消費", "3.1": "固定資本形成", "3.2": "存貨變動", "4": "輸出", "4.1": "商品輸出", "5": "輸入", "5.1": "商品輸入", "6": "國內需求", "8": "GDP"}
@@ -200,6 +228,12 @@ SOURCES = {
  "imports": ("進口（主要貨品）", "財政部", "M", lambda: s_exports("8381", ("總計", "機械及電機設備"))),
  "tprice": ("進出口物價", "主計總處", "M", s_tprice),
  "gdpexp": ("GDP 支出面", "主計總處", "Q", s_gdpexp),
+ "twse":   ("加權指數（日）", "證交所", "D", s_twse),
+ "margind":("上市融資餘額（日）", "證交所", "D", s_margind),
+ "policy": ("央行政策利率", "央行", "D", lambda: wide(get(CBC + "EG28D01.csv"), {"重貼現": "重貼現率", "短期融通": "短期融通利率"})),
+ "bounce": ("退票", "央行", "M", lambda: wide(get(CBC + "EF70M01.csv"), {"退票比率-金額": "退票金額比率"})),
+ "lend":   ("銀行放款（部門別）", "央行", "M", lambda: wide(get(CBC + "EI86M01.csv"), {"合計-原始值": "放款合計", "公營事業-原始值": "公營事業", "民營企業-原始值": "民營企業", "個人等-原始值": "個人"})),
+ "m2":     ("貨幣總計數", "央行", "M", lambda: wide(get(CBC + "EF15M01.csv"), {"Ｍ１Ｂ-原始值": "M1B", "Ｍ２-原始值": "M2"})),
  "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),
  "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
  "lfs":    ("人力資源調查", "主計總處", "M", s_lfs),
