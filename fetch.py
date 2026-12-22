@@ -175,6 +175,29 @@ def s_margind():
         time.sleep(1.5)
     if not got: raise RuntimeError("證交所沒有回應")
 
+def s_oil():
+    """中油零售牌價，日期是生效日。現值每天抓；歷史端點不穩定，抓得到就補齊。"""
+    P = {"113F 1209200": ("92 無鉛汽油", 1), "113F 1209500": ("95 無鉛汽油", 2), "113F 1209800": ("98 無鉛汽油", 3), "113F 5100100": ("超級柴油", 4)}; roc = lambda t: f"{int(t[:-4])+1911}-{t[-4:-2]}-{t[-2:]}"
+    for r in json.loads(get("https://vipmbr.cpc.com.tw/openData/MainProdListPrice").decode("utf-8-sig")):
+        if r["產品編號"] in P: yield P[r["產品編號"]][0], roc(r["牌價生效日期"].strip()), float(r["參考牌價_金額"])
+    have = {}
+    for (n, p) in latest("oil"): have[n] = have.get(n, 0) + 1
+    for n, i in P.values():
+        if have.get(n, 0) >= 100: continue
+        try: t = get(f"https://vipmbr.cpc.com.tw/CPCSTN/ListPriceWebService.asmx/getCPCMainProdListPrice_Historical?prodid={i}", 1).decode("utf-8", "replace")
+        except RuntimeError: continue
+        for x in re.findall(r"<tbTable.*?</tbTable>", t, re.S):
+            d = re.search(r">\s*(\d{4})[-/](\d{1,2})[-/](\d{1,2})|>\s*(1?\d{2})(\d{2})(\d{2})\s*<", x); v = re.search(r"<參考牌價>\s*([\d.]+)", x)
+            if d and v: yield n, (f"{d[1]}-{int(d[2]):02d}-{int(d[3]):02d}" if d[1] else f"{int(d[4])+1911}-{d[5]}-{d[6]}"), float(v[1])
+        time.sleep(2)
+
+def s_power():
+    """台電每日尖峰負載（萬瓩）＝備轉容量 ÷ 備轉容量率。官方檔只有近三年與本年度。"""
+    for f in ("d006004", "d006002"):
+        for r in rows_csv(get(f"https://service.taipower.com.tw/data/opendata/apply/file/{f}/001.csv"))[1:]:
+            if len(r) >= 3 and r[0].isdigit() and num(r[1]) and num(r[2]):
+                p = f"{r[0][:4]}-{r[0][4:6]}-{r[0][6:]}"; yield "尖峰負載", p, round(num(r[1]) / num(r[2]) * 100, 1); yield "備轉容量率", p, num(r[2])
+
 def s_gdpexp():
     """支出面：各項的實質值、實質年增率、對成長率的貢獻。用項目編號對照，因為子項名稱會重複。"""
     C = {"1": "民間消費", "2": "政府消費", "3.1": "固定資本形成", "3.2": "存貨變動", "4": "輸出", "4.1": "商品輸出", "5": "輸入", "5.1": "商品輸入", "6": "國內需求", "8": "GDP"}
@@ -234,6 +257,8 @@ SOURCES = {
  "bounce": ("退票", "央行", "M", lambda: wide(get(CBC + "EF70M01.csv"), {"退票比率-金額": "退票金額比率"})),
  "lend":   ("銀行放款（部門別）", "央行", "M", lambda: wide(get(CBC + "EI86M01.csv"), {"合計-原始值": "放款合計", "公營事業-原始值": "公營事業", "民營企業-原始值": "民營企業", "個人等-原始值": "個人"})),
  "m2":     ("貨幣總計數", "央行", "M", lambda: wide(get(CBC + "EF15M01.csv"), {"Ｍ１Ｂ-原始值": "M1B", "Ｍ２-原始值": "M2"})),
+ "oil":    ("油品零售牌價", "中油", "W", s_oil),
+ "power":  ("每日尖峰負載", "台電", "D", s_power),
  "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),
  "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
  "lfs":    ("人力資源調查", "主計總處", "M", s_lfs),

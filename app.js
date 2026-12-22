@@ -1,6 +1,6 @@
 'use strict';
 const $=i=>document.getElementById(i),E=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k=='text'?e.textContent=a[k]:e.setAttribute(k,a[k]);e.append(...c);return e},
-f=(v,d=2)=>v==null?'—':v.toFixed(d),ym=m=>m.replace('-','/'),N={cpi:'CPI',core:'核心 CPI',trim:'截尾平均',med:'中位數（扣房租）',sticky:'黏性物價',flex:'彈性物價',wide:'漲價廣度',ai:'AI',non:'非 AI',all:'總指數',diff:'成長的細業占比',level:'水準',mom:'動能',prod:'製造業生產',emp:'製造業僱用',wage:'經常性薪資',cpi3:'CPI',bi:'行業',bc:'縣市',gdp:'GDP 年增率',act:'實際',now:'季底前十天的估計',final:'公布前一週的估計',stress:'壓力指數',fci:'金融情勢指數',pnow:'已在收縮',pyear:'一年內開始收縮（模型原始值）'};
+f=(v,d=2)=>v==null?'—':v.toFixed(d),ym=m=>m.replace('-','/'),N={cpi:'CPI',core:'核心 CPI',trim:'截尾平均',med:'中位數（扣房租）',sticky:'黏性物價',flex:'彈性物價',wide:'漲價廣度',ai:'AI',non:'非 AI',all:'總指數',diff:'成長的細業占比',level:'水準',mom:'動能',prod:'製造業生產',emp:'製造業僱用',wage:'經常性薪資',cpi3:'CPI',bi:'行業',bc:'縣市',gdp:'GDP 年增率',act:'實際',now:'季底前十天的估計',final:'公布前一週的估計',stress:'壓力指數',fci:'金融情勢指數',lo:'一成下檔',mid:'中位數',hi:'一成上檔',pnow:'已在收縮',pyear:'一年內開始收縮（模型原始值）'};
 const S=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)k=='text'?e.textContent=a[k]:e.setAttribute(k,a[k]);return e};
 const obs=[];
 function line(id,D,keys,cols,n,opt={}){
@@ -24,7 +24,7 @@ function line(id,D,keys,cols,n,opt={}){
   draw();let w=box.clientWidth;const o=new ResizeObserver(()=>{if(box.clientWidth!=w){w=box.clientWidth;draw()}});o.observe(box);obs.push(o);return o}
 const legend=(id,ks,cs,ref)=>$(id).replaceChildren(...ks.map((k,j)=>E('span',{},E('i',{style:'background:'+cs[j]}),N[k])),...(ref?[E('span',{},E('i',{style:'background:repeating-linear-gradient(90deg,var(--mute) 0 5px,transparent 5px 8px)'}),ref)]:[]));
 
-const NAV=[['index','總覽'],['growth','景氣'],['gdp','GDP'],['labor','就業'],['finance','金融'],['inflation','通膨'],['cycle','循環']];
+const NAV=[['index','總覽'],['growth','景氣'],['gdp','GDP'],['outlook','展望'],['labor','就業'],['finance','金融'],['inflation','通膨'],['cycle','循環']];
 const nav=id=>$('nav').replaceChildren(...NAV.map(([k,t])=>E('a',Object.assign({href:k=='index'?'./':k+'.html',text:t},k==id?{'aria-current':'page'}:{}))));
 const kpi=R=>$('kpi').replaceChildren(...R.map(([t,v,s])=>E('div',{},E('small',{text:t}),E('b',{class:'num',text:v}),E('em',{text:s}))));
 const views=(V,T)=>$('view').replaceChildren(...V.map((t,i)=>E('li',{},E('b',{text:T[i]}),t)));
@@ -34,3 +34,14 @@ const seg=(id,run)=>{let o=run(+$(id).querySelector('[aria-pressed=true]').datas
 const dbt=D=>{const ok=D.filter(d=>d.ok).length;$('dsum').textContent=`${ok}／${D.length} 個來源正常，查看明細`;$('db').replaceChildren(...D.map(d=>E('tr',{},E('td',{},d.name,E('small',{text:d.org})),E('td',{class:'num',text:d.last||'—'}),E('td',{class:'num hs',text:d.first||'—'}),E('td',{class:'n hs',text:d.series??'—'}),E('td',{class:d.ok?'':'bad',text:d.ok?'正常':'異常，沿用舊值'}))))};
 const load=(u,fn)=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(fn).catch(e=>{$('h1').textContent='資料讀取失敗，請重新整理';$('pill').textContent='異常';$('pill').className='chip bad';console.error(e)});
 const qq=m=>m.slice(0,4)+' 年第 '+((+m.slice(5)+2)/3)+' 季';
+
+/* 扇形圖：past=[{q,v}]，fan=[{q,v:[5,10,25,50,75,90,95 分位]}] */
+function fan(id,past,F,opt={}){
+  const box=$(id),draw=()=>{const W=box.clientWidth,H=opt.h||300,L=30,R=46,T=14,B=26,all=[...past.map(p=>p.v),...F.flatMap(f=>[f.v[1],f.v[5]])],st=opt.step||4,lo=Math.floor(Math.min(0,...all)/st)*st,hi=Math.ceil(Math.max(...all)/st)*st,n=past.length+F.length,x=i=>L+i*(W-L-R)/(n-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo),g=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':opt.aria||'預測區間'}),k=past.length-1,Z=past[k].v;
+    for(let v=lo;v<=hi;v+=st)g.append(S('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:v==0?'var(--mute)':'var(--line)'}),S('text',{x:L-6,y:y(v)+4,'text-anchor':'end',text:v}));
+    [...past,...F].forEach((p,i)=>{if(p.q.endsWith('1')&&(W>600||+p.q.slice(0,4)%2==1))g.append(S('text',{x:x(i),y:H-6,'text-anchor':'middle',text:p.q.slice(0,4)}))});
+    const band=(a,b,o)=>g.append(S('path',{d:`M${x(k)} ${y(Z)}`+F.map((f,i)=>`L${x(k+1+i)} ${y(f.v[b])}`).join('')+[...F].reverse().map((f,i)=>`L${x(k+F.length-i)} ${y(f.v[a])}`).join('')+'Z',fill:'var(--s1)','fill-opacity':o}));band(1,5,.18);band(2,4,.28);
+    g.append(S('path',{d:past.map((p,i)=>(i?'L':'M')+x(i)+' '+y(p.v)).join(''),fill:'none',stroke:'var(--s0)','stroke-width':2}),S('path',{d:`M${x(k)} ${y(Z)}`+F.map((f,i)=>`L${x(k+1+i)} ${y(f.v[3])}`).join(''),fill:'none',stroke:'var(--s1)','stroke-width':2}));
+    const e=F.at(-1).v;[[5,e[5]],[3,e[3]],[1,e[1]]].forEach(([i,v])=>g.append(S('text',{class:'v',x:W-R+6,y:y(v)+4,text:f(v,1)})));box.replaceChildren(g)};
+  draw();let w=box.clientWidth;new ResizeObserver(()=>{if(box.clientWidth!=w){w=box.clientWidth;draw()}}).observe(box)}
+const fanLg=id=>$(id).replaceChildren(E('span',{},E('i',{style:'background:var(--s0)'}),'實際與本季估計'),E('span',{},E('i',{style:'background:var(--s1)'}),'中位數'),E('span',{},E('i',{style:'background:var(--s1);opacity:.45;height:10px'}),'五成區間'),E('span',{},E('i',{style:'background:var(--s1);opacity:.18;height:10px'}),'八成區間'));

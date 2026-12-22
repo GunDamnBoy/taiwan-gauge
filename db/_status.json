@@ -487,5 +487,33 @@
   "first": "2025-01-22",
   "added": 0,
   "revised": 0
+ },
+ "oil": {
+  "name": "油品零售牌價",
+  "org": "中油",
+  "freq": "W",
+  "checked": "2026-12-22",
+  "changed": "2026-12-22",
+  "ok": true,
+  "error": null,
+  "series": 4,
+  "last": "2026-12-21",
+  "first": "2026-12-21",
+  "added": 0,
+  "revised": 0
+ },
+ "power": {
+  "name": "每日尖峰負載",
+  "org": "台電",
+  "freq": "D",
+  "checked": "2026-12-22",
+  "changed": "2026-12-22",
+  "ok": true,
+  "error": null,
+  "series": 2,
+  "last": "2026-12-21",
+  "first": "2023-01-01",
+  "added": 0,
+  "revised": 0
  }
 }

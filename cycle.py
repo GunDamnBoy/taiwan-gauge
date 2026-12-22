@@ -56,6 +56,16 @@ class Model:
             if m >= "2000-01" and s.y[t].sum() >= 10: R.append((prob(fit(s.X[t], s.y[t]), s.X[i:i + 1])[0], s.y[i], s.y[t].mean()))
         R = np.array(R); return dict(auc=r(auc(R[:, 0], R[:, 1])), skill=r((1 - ((R[:, 0] - R[:, 1]) ** 2).mean() / ((R[:, 2] - R[:, 1]) ** 2).mean()) * 100, 0))
 
+def conditions():
+    """1988 年起的長版金融情勢：股價、貨幣、利率三組。回傳月均股價、每月標準分數（到最新月份，還沒公布的利率與貨幣沿用上次）、只用已公布數據的版本。"""
+    n, mo, bo, m2, tw = map(load, ("ndc", "money", "bond", "m2", "twse")); g = lambda t: next(v for k, v in n.items() if t in k); stk = dict(g("股價指數")); D = tw["加權指數"]; d = sorted(D)
+    for m, v in month(d, [D[x] for x in d]).items(): stk.setdefault(m, v)              # 國發會還沒公布的月份用交易所日資料的月均
+    cp, g10 = mo["商業本票-次級市場-31-90天(%)"], bo["十年期政府公債次級市場利率(%)"]; dd = {m: (stk[m] / max(stk[pr(m, j)] for j in range(12)) - 1) * 100 for m in stk if pr(m, 11) in stk}
+    part = [av([Z(neg(yoy(stk))), Z(neg(dd))], 2), av([Z(neg(yoy(g("M1B")))), Z(neg(yoy(m2["M2"])))], 1), av([Z(dif(cp)), Z(dif(g10))], 1)]; f0 = av(part, 3); b = np.array([f0[m] for m in f0 if B[0] <= m <= B[1]])
+    fz = lambda v: float(np.clip((v - b.mean()) / b.std(), -2, 2)); pub = {m: fz(v) for m, v in f0.items()}; live = dict(pub); m = pr(max(f0), -1)
+    while m <= d[-1][:7]: live[m] = fz(np.mean([p[m] if m in p else p[max(p)] for p in part])); m = pr(m, -1)
+    return stk, live, pub, d[-1]
+
 def spells(ms):
     o = []
     for m in ms:
@@ -64,15 +74,12 @@ def spells(ms):
     return o
 
 def main():
-    n, mo, bo, m2, tw, gd = map(load, ("ndc", "money", "bond", "m2", "twse", "gdp")); g = lambda t: next(v for k, v in n.items() if t in k)
-    G, FN = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("gdp", "finance")); un, stk = g("失業率"), dict(g("股價指數"))
-    D = tw["加權指數"]; d = sorted(D)
-    for m, v in month(d, [D[x] for x in d]).items(): stk.setdefault(m, v)              # 國發會還沒公布的月份用交易所日資料的月均
+    n, mo, bo, gd = map(load, ("ndc", "money", "bond", "gdp")); g = lambda t: next(v for k, v in n.items() if t in k)
+    G, FN = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("gdp", "finance")); un = g("失業率")
+    stk, liv, fc, dl = conditions(); d = [dl]
     Y = lambda S: ma(yoy(cny(S)), 3); act = {"工業生產": Y(g("工業生產指數")), "製造業銷售量": Y(g("製造業銷售量")), "企業用電": Y(g("電力")), "加班工時": ma(dif(cny(g("加班"))), 3)}
     A = av([Z(v) for v in act.values()], 3); lvl = Z(A, 2); mom = Z({m: A[m] - A[pr(m, 6)] for m in A if pr(m, 6) in A}, 2); am = max(mom)
-    cp, g10 = mo["商業本票-次級市場-31-90天(%)"], bo["十年期政府公債次級市場利率(%)"]; dd = {m: (stk[m] / max(stk[pr(m, j)] for j in range(12)) - 1) * 100 for m in stk if pr(m, 11) in stk}
-    part = [av([Z(neg(yoy(stk))), Z(neg(dd))], 2), av([Z(neg(yoy(g("M1B")))), Z(neg(yoy(m2["M2"])))], 1), av([Z(dif(cp)), Z(dif(g10))], 1)]; f0 = av(part, 3); fm = max(f0); b = np.array([f0[m] for m in f0 if B[0] <= m <= B[1]]); fz = lambda v: float(np.clip((v - b.mean()) / b.std(), -2, 2))
-    fc = {m: fz(v) for m, v in f0.items()}; last = d[-1][:7]; fnow = fz(np.mean([p[last] if last in p else p[max(p)] for p in part])); FE = dict(lvl=lvl, mom=mom, fc=fc)
+    cp, g10 = mo["商業本票-次級市場-31-90天(%)"], bo["十年期政府公債次級市場利率(%)"]; fnow = liv[max(liv)]; FE = dict(lvl=lvl, mom=mom, fc=fc)
     N, E = Model(FE, ["mom", "fc"], 0), Model(FE, ["lvl", "mom"], 12); pn, pe = N.now([mom[am], fnow]), E.now([lvl[am], mom[am]]); cn, ce = N.cal(pn), E.cal(pe); c9 = N.cal(N.now([mom[am], fc[am]]))
     # 對照：其他常見指標
     SP = Z({m: g10[m] - cp[m] for m in g10 if m in cp}); ld = g("領先指標綜合"); LD = Z({m: (ld[m] / ld[pr(m, 6)] - 1) * 100 for m in ld if pr(m, 6) in ld}); FE.update(sp=SP, ld=LD)
