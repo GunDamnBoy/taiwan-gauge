@@ -179,8 +179,11 @@ def s_produce():
     """北農兩個市場的蔬菜、水果每日平均批發價（元／公斤）。第一次從 2005 年抓，之後只重抓最近三個月。"""
     url = "https://www.tapmc.com.tw/Pages/Trans/Price3"; pre = "ctl00$ContentPlaceHolder1$"; ck = os.path.join(tempfile.mkdtemp(), "c"); now = dt.datetime.now(TZ); have = bool(latest("produce")); y, m = now.year, now.month
     def curl(*a):
-        r = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", "120", "-A", "Mozilla/5.0", "-b", ck, "-c", ck, *a, url], capture_output=True)
-        if r.returncode: raise RuntimeError(f"curl={r.returncode}")
+        for i in range(3):                     # 北農網站偶爾逾時，隔一下再試
+            r = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", "90", "-A", "Mozilla/5.0", "-b", ck, "-c", ck, *a, url], capture_output=True)
+            if not r.returncode: break
+            time.sleep(10)
+        else: raise RuntimeError(f"curl={r.returncode}")
         return r.stdout.decode("utf-8", "replace")
     def ask(a, b):
         t = curl(); f = {html.unescape(n): html.unescape(v) for n, v in re.findall(r'<input type="hidden" name="([^"]*)"[^>]*value="([^"]*)"', t)}
