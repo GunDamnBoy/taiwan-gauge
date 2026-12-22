@@ -5,7 +5,7 @@ db/<來源>.csv 四欄：series, period, value, seen
   - 最新值 = 同一個 series＋period 的最後一列。seen 是第一次看到這個數字的日期。
 每個來源各自獨立，一個失敗不影響其他來源。結果寫在 db/_status.json。
 """
-import csv, io, json, os, re, subprocess, sys, time, urllib.parse, zipfile, datetime as dt
+import csv, html, io, json, os, re, subprocess, sys, tempfile, time, urllib.parse, zipfile, datetime as dt
 
 TZ = dt.timezone(dt.timedelta(hours=8))
 TODAY = dt.datetime.now(TZ).strftime("%Y-%m-%d")
@@ -175,6 +175,28 @@ def s_margind():
         time.sleep(1.5)
     if not got: raise RuntimeError("證交所沒有回應")
 
+def s_produce():
+    """北農兩個市場的蔬菜、水果每日平均批發價（元／公斤）。第一次從 2005 年抓，之後只重抓最近三個月。"""
+    url = "https://www.tapmc.com.tw/Pages/Trans/Price3"; pre = "ctl00$ContentPlaceHolder1$"; ck = os.path.join(tempfile.mkdtemp(), "c"); now = dt.datetime.now(TZ); have = bool(latest("produce")); y, m = now.year, now.month
+    def curl(*a):
+        r = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", "120", "-A", "Mozilla/5.0", "-b", ck, "-c", ck, *a, url], capture_output=True)
+        if r.returncode: raise RuntimeError(f"curl={r.returncode}")
+        return r.stdout.decode("utf-8", "replace")
+    def ask(a, b):
+        t = curl(); f = {html.unescape(n): html.unescape(v) for n, v in re.findall(r'<input type="hidden" name="([^"]*)"[^>]*value="([^"]*)"', t)}
+        f.update({"__EVENTTARGET": pre + "btnQuery", "__EVENTARGUMENT": "", pre + "txtDateS": a, pre + "txtDateE": b, pre + "DDL_Category": "2"})
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as h: h.write(urllib.parse.urlencode(f))
+        try: t = curl("--data", "@" + h.name, "-e", url)
+        finally: os.unlink(h.name)
+        for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
+            c = [re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", x)) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
+            if len(c) == 7 and re.fullmatch(r"\d{2,3}/\d\d/\d\d", c[0]):
+                p = f"{int(c[0].split('/')[0]) + 1911}-{c[0][-5:-3]}-{c[0][-2:]}"
+                for n, v in (("蔬菜", num(c[3])), ("水果", num(c[6]))):
+                    if v: yield n, p, v
+    roc = lambda y, m: f"{y - 1911}/{m:02d}"; s = (y, m - 2) if m > 2 else (y - 1, m + 10)
+    for a, b in ([(roc(*s), roc(y, m))] if have else [(roc(x, 1), roc(min(x + 5, y), 12)) for x in range(2005, y + 1, 6)]): yield from ask(a, b)
+
 def s_fed():
     R = rows_csv(get("https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/M.US?format=csv")); h = R[0]; t, v = h.index("TIME_PERIOD"), h.index("OBS_VALUE")
     for r in R[1:]:
@@ -263,6 +285,7 @@ SOURCES = {
  "bounce": ("退票", "央行", "M", lambda: wide(get(CBC + "EF70M01.csv"), {"退票比率-金額": "退票金額比率"})),
  "lend":   ("銀行放款（部門別）", "央行", "M", lambda: wide(get(CBC + "EI86M01.csv"), {"合計-原始值": "放款合計", "公營事業-原始值": "公營事業", "民營企業-原始值": "民營企業", "個人等-原始值": "個人"})),
  "m2":     ("貨幣總計數", "央行", "M", lambda: wide(get(CBC + "EF15M01.csv"), {"Ｍ１Ｂ-原始值": "M1B", "Ｍ２-原始值": "M2"})),
+ "produce": ("北農批發均價（日）", "台北農產", "D", s_produce),
  "fed":    ("美國政策利率（月底）", "國際清算銀行", "M", s_fed),
  "oil":    ("油品零售牌價", "中油", "W", s_oil),
  "power":  ("每日尖峰負載（人工補抓）", "台電", "D", s_power),

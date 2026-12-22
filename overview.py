@@ -7,7 +7,7 @@ POLICY = dict(date="2026-12-17", until="2027-03-18", text="央行在 2026 年 12
               url="https://news.cts.com.tw/cna/money/202612/202612173113046.html", src="中央社")
 
 def main():
-    I, G, J, D, F, C, K, B = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor", "gdp", "finance", "cycle", "outlook", "policy"))
+    I, G, J, D, F, C, K, B, W = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor", "gdp", "finance", "cycle", "outlook", "policy", "cpinow"))
     st = json.load(open("db/_status.json", encoding="utf-8")); now = dt.datetime.now(TZ); today = now.strftime("%Y-%m-%d")
     s = {k: v[-1] for k, v in I["series"].items()}; ago = lambda k, n: I["series"][k][-1 - n]
     non, ai, diff = (G["series"][k][-1] for k in ("non", "ai", "diff")); job = J["series"]["mom"][-1]; n_on = sum(x["on"] for x in J["lights"])
@@ -20,6 +20,7 @@ def main():
     view = [gd + f"非 AI 活動指數 {non:+.2f}，AI 指數 {ai:+.2f}。非 AI 細業只有 {diff:.0f}% 在成長。" if diff < 60 else gd + f"非 AI 活動指數 {non:+.2f}，{diff:.0f}% 的非 AI 細業在成長。",
             f"失業率 {J['u']:.2f}%" + (f"，{J['since']} 年以來同月最低" if J["since"] and int(J["month"][:4]) - J["since"] >= 5 else "") + f"。失業給付今年累計年增 {J['ytd']:.0f}%，" + ("增加集中在服務業。" if J["cool"] else "行業之間沒有明顯集中。") + f"警訊燈亮 {n_on} 個。",
             f"CPI 年增 {s['cpi']:.2f}%，黏性物價只有 {s['sticky']:.2f}%。漲價廣度是 {s['wide']:.0f}%，一年前是 {ago('wide', 12):.0f}%。" if not hot else f"CPI 年增 {s['cpi']:.2f}%，黏性物價 {s['sticky']:.2f}%，漲價廣度 {s['wide']:.0f}%。"]
+    view[2] += f"{int(W['month'][5:])} 月的即時預測是 {W['est']:.1f}%，八成區間 {W['est'] - W['band']:.1f}% 到 {W['est'] + W['band']:.1f}%。"
     rate = "就業已經惡化，我們判斷央行不會再升息。" if n_on >= 2 else "所以我們判斷央行沒有急著連續升息的理由。" if not hot and (job < .3 or diff < 60) else "通膨與景氣都支持央行繼續收緊。" if hot and non > .2 else "通膨偏熱但景氣不強，央行的取捨會變難。" if hot else "景氣轉強而通膨溫和，央行有空間觀察。"
     why = f"漲價範圍{'比一年前大' if s['wide'] - ago('wide', 12) > 3 else '沒有擴大'}，但黏性物價低於 2.2%，經常性薪資只年增 {J['wage']:.1f}%{'，就業動能也不強' if job < .3 else ''}。" if not hot and J["wage"] < 3.5 else ""
     pol = POLICY if today < POLICY["until"] else None
@@ -32,7 +33,7 @@ def main():
     except (OSError, ValueError): old = []
     days = [dict(date=today)] + [d for d in old if d["date"] != today][:29]      # daily-desk 的更新紀錄，留 30 天
     out = dict(updated=now.strftime("%Y-%m-%d %H:%M"), days=days, month=I["month"], headline=f"{a}；{b}", h=[a, b], summary=" ".join(view[:4]), view=view, policy=pol,
-        cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, gdp=D["est"], gdp_q=D["q"], gdp_prev=D["prev"], gdp_lo=D["lo"], gdp_hi=D["hi"], u=J["u"], wage=J["wage"], lights=n_on, stress=F["stress"], stress_level=F["level"], fci=F["fci"], fci_prev=F["fci2"], finance_date=F["date"], risk_lo=K["yq"][1], risk_hi=K["yq"][5], risk_mid=K["yq"][3], risk_year=K["year"], cpi_p2=K["cpi"]["p2"], rate=B["rate"], rate_eff=B["eff_now"], hike_p=None if B["stale"] else B["p"][2], next_meeting=B["next"], rec_now=C["now"], rec_year=C["year"], growth_month=G["month"],
+        cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, gdp=D["est"], gdp_q=D["q"], gdp_prev=D["prev"], gdp_lo=D["lo"], gdp_hi=D["hi"], u=J["u"], wage=J["wage"], lights=n_on, stress=F["stress"], stress_level=F["level"], fci=F["fci"], fci_prev=F["fci2"], finance_date=F["date"], risk_lo=K["yq"][1], risk_hi=K["yq"][5], risk_mid=K["yq"][3], risk_year=K["year"], cpi_p2=K["cpi"]["p2"], cpi_now=W["est"], cpi_now_m=W["month"], cpi_now_band=W["band"], rate=B["rate"], rate_eff=B["eff_now"], hike_p=None if B["stale"] else B["p"][2], next_meeting=B["next"], rec_now=C["now"], rec_year=C["year"], growth_month=G["month"],
         topics=[dict(id="growth", name="景氣", month=G["month"], h1=G["h1"], lead=G["lead"], spark=dict(months=G["months"][-37:], ai=G["series"]["ai"][-37:], non=G["series"]["non"][-37:])),
                 dict(id="gdp", name="GDP 預估", month=D["q"], h1=D["h1"], lead=D["lead"], spark=dict(months=D["spark"]["months"], gdp=D["spark"]["gdp"])),
                 dict(id="outlook", name="展望風險", month=K["q"], h1=K["h1"], lead=K["lead"], spark=dict(past=K["past"], fan=K["fan"])),

@@ -19,6 +19,15 @@
 
 <section class="band"><div class="wrap"><h2>我們的看法</h2><p class="sub">文字依固定規則由數據產生，每月 CPI 公布後更新。</p><ul class="view" id="view"></ul></div></section>
 
+<section class="band" id="now"><div class="wrap"><h2 id="nh">即時預測讀取中…</h2><p class="sub" id="ns"></p><ul class="view" id="nv"></ul></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>為什麼和上個月不同</h2><p class="sub">單位是百分點。「對年增率」已扣掉去年同月的變動，加總會有小誤差。</p><table><thead><tr><th>項目</th><th class="n">這個月漲跌 %</th><th class="n">對年增率</th></tr></thead><tbody id="np"></tbody></table><p class="note" id="nd" style="margin-top:12px"></p></div>
+  <div><h2>預測準不準</h2><p class="sub" id="es"></p><table><thead><tr><th>作法</th><th class="n">全部</th><th class="n">2022 年起</th></tr></thead><tbody id="ne"></tbody></table><div class="note" id="en" style="margin-top:12px"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>即時預測回測</h2><p class="sub">CPI 年增率（%）。預測是當月 20 日的估計，只用當時已知的 CPI 與價格。</p><div class="lg" id="lgN"></div><div class="plot" id="pN"></div></div></section>
+
 <section class="band"><div class="wrap"><h2>CPI 跳動大，截尾平均看得到底部</h2><p class="sub">年增率（%）。截尾平均去掉漲跌最極端的上下各 8% 權重。</p>
   <div class="ctl" id="ctl" role="group" aria-label="時間範圍"><button data-n="37" aria-pressed="true">近三年</button><button data-n="999" aria-pressed="false">2014 年起</button></div>
   <div class="lg" id="lgA"></div><div class="plot" id="pA"></div></div></section>
@@ -42,6 +51,17 @@
 <script src="app.js"></script>
 <script>
 nav('inflation');
+load('data/cpinow.json',D=>{
+  const zh=m=>`${m.slice(0,4)} 年 ${+m.slice(5)} 月`,b=t=>E('b',{text:t}),tr=(...x)=>E('tr',{},...x.map((v,i)=>E('td',i?{class:'n'}:{},v instanceof Node?v:String(v)))),P=D.err;
+  $('nh').textContent=`${zh(D.month)} CPI 估計 ${f(D.est)}%`;$('ns').textContent=`官方還沒公布。八成區間 ${f(D.est-D.band)}% 到 ${f(D.est+D.band)}%，${+D.last.slice(5)} 月實際是 ${f(D.prev)}%。每天用最新油價與菜價重算。`+(D.full==null?'':`照這個估計，${D.month.slice(0,4)} 年全年平均是 ${f(D.full)}%。`);
+  $('nv').replaceChildren(...D.view.map((t,i)=>E('li',{},E('b',{text:['這個月','核心','油價','下個月'][i]}),t)));
+  $('np').replaceChildren(...D.part.map(x=>tr(x.n,sg(x.mom),sg(x.y))),tr(b('合計'),b(sg(D.mom)),b(sg(D.est-D.prev))));
+  $('nd').textContent=D.veg.now==null?'這個月還沒有批發價。':`北農均價（元／公斤）：蔬菜 ${f(D.veg.now,1)}，上個月 ${f(D.veg.last,1)}，去年同月 ${f(D.veg.ago,1)}。水果 ${f(D.fruit.now,1)}，上個月 ${f(D.fruit.last,1)}，去年同月 ${f(D.fruit.ago,1)}。資料到 ${+D.month.slice(5)} 月 ${D.days} 日。`;
+  $('es').textContent=`平均誤差（百分點），越小越好。回測 ${D.n} 個月。`;const R=(n,k,B)=>{const t=B?b:x=>x;return tr(t(n),t(f(P[k][0])),t(f(P[k][1])))};
+  $('ne').replaceChildren(R('猜跟上個月一樣','same'),R('只用季節常態','sea'),R('模型，不用菜價','no'),R('模型，當月 10 日','d10'),R('模型，當月 20 日','d20',1),R('模型，當月月底','end'));
+  $('en').append(E('p',{text:`菜價有用：加入北農批發價後，誤差從 ${f(P.no[0])} 降到 ${f(P.end[0])}。`}),E('p',{text:`方向猜對率 ${f(D.hit,0)}%，指年增率比上個月高或低。`}),E('p',{text:'弱點：電價與公共運輸調整、颱風後的零售價、春節前後的服務費，模型都抓不準。1 到 3 月的誤差最大。'}));
+  legend('lgN',['act','est'],['var(--s0)','var(--s1)']);line('pN',D.back,['act','est'],['var(--s0)','var(--s1)'],999,{h:300,ref:2,aria:'CPI 即時預測與實際值'});
+});
 load('data/inflation.json',D=>{
   const s=D.series,l=k=>s[k].at(-1),a=(k,n)=>s[k].at(-1-n),avg=k=>s[k].reduce((p,c)=>p+c)/s[k].length,ok=D.db.filter(d=>d.ok).length;
   $('mo').textContent=`資料月份 ${ym(D.month)}`;$('h1').textContent=D.h1;$('lead').textContent=D.lead;
@@ -63,7 +83,7 @@ load('data/inflation.json',D=>{
   $('use').replaceChildren(...D.use.map(u=>E('tr',{},E('td',{},E('b',{text:N[u.k]})),E('td',{class:'n',text:f(u.jump)}),E('td',{class:'n',text:f(u.rmse)}),E('td',{class:'n',text:u.hit?f(u.hit,0)+'%':'—'}),E('td',{class:'n',text:u.base?f(u.base,0)+'%':'—'}))));
   const U=Object.fromEntries(D.use.map(u=>[u.k,u]));
   $('unote').append(E('p',{text:`有用的地方：截尾平均每月只跳動 ${f(U.trim.jump)} 個百分點，CPI 是 ${f(U.cpi.jump)}。看它比較不會被單月的菜價或油價誤導。`}),E('p',{text:`沒有用的地方：它預測一年後 CPI 的能力，和核心 CPI 差不多（誤差 ${f(U.trim.rmse)} 對 ${f(U.core.rmse)}）。方向猜對率 ${f(U.trim.hit,0)}%，只比「猜 CPI 會回到平均」的 ${f(U.trim.base,0)}% 略高。所以把它當成觀察現況的工具，不要當成預測工具。`}),E('p',{text:'方向猜對率只計算指標與 CPI 差距達 0.3 個百分點的月份。各月的觀察期互相重疊，實際的獨立樣本比表面少很多。'}));
-  $('note').append(E('p',{text:`來源是主計總處每月公布的 368 個查價項目，權數用當月公布值。非產季水果當月沒有權數。全部採年增率，所以不必季節調整，但轉折會比月增率慢。中位數與漲價廣度先扣掉住宅租金，因為它一項就占約 15%，會讓這兩個指標失真。`}),E('p',{text:`黏性物價：歷史上過半月份的變動不到 0.3% 的品項，目前占 ${f(D.sticky_weight,0)}% 權重。分類用全部歷史決定，是我們自訂的標準，和亞特蘭大聯準銀行的分法不同。`}),E('p',{text:`對帳：各品項加權後是 ${f(D.recon.mine)}%，官方 CPI 是 ${f(D.recon.official)}%。歷史平均差距 ${f(D.recon.mean_abs)} 個百分點，因為官方用固定基期權數加總指數，我們直接加權年增率。貢獻圖用我們的加總。`}),E('p',{text:`2% 是常用的參考線，台灣央行沒有正式的通膨目標。農曆春節落在不同月份，會讓 1 月與 2 月的年增率失真，兩個月要合併看。更新時間 ${D.updated}。資料來源為政府公開資料，本頁為研究參考，不是投資建議。`}));
+  $('note').append(E('p',{text:'即時預測：把 CPI 拆成核心、能源、蔬菜、水果。能源用中油 95 無鉛的月均價，蔬果用北農兩個市場的每日均價，核心用過去八年的同月變動、春節日期與最近一年的趨勢。四塊用最近三年的隱含權數加總。油價若當月還沒過完，假設維持現價。'}),E('p',{text:`來源是主計總處每月公布的 368 個查價項目，權數用當月公布值。非產季水果當月沒有權數。全部採年增率，所以不必季節調整，但轉折會比月增率慢。中位數與漲價廣度先扣掉住宅租金，因為它一項就占約 15%，會讓這兩個指標失真。`}),E('p',{text:`黏性物價：歷史上過半月份的變動不到 0.3% 的品項，目前占 ${f(D.sticky_weight,0)}% 權重。分類用全部歷史決定，是我們自訂的標準，和亞特蘭大聯準銀行的分法不同。`}),E('p',{text:`對帳：各品項加權後是 ${f(D.recon.mine)}%，官方 CPI 是 ${f(D.recon.official)}%。歷史平均差距 ${f(D.recon.mean_abs)} 個百分點，因為官方用固定基期權數加總指數，我們直接加權年增率。貢獻圖用我們的加總。`}),E('p',{text:`2% 是常用的參考線，台灣央行沒有正式的通膨目標。農曆春節落在不同月份，會讓 1 月與 2 月的年增率失真，兩個月要合併看。更新時間 ${D.updated}。資料來源為政府公開資料，本頁為研究參考，不是投資建議。`}));
 });
 </script>
 </body>
