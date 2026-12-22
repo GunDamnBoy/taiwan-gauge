@@ -82,7 +82,7 @@ def main():
     trend = lambda d: "上升" if d > .15 else "下降" if d < -.15 else "持平"
     view = [f"黏性物價半年來{trend(ds)}（{ago(6)['sticky']:.2f}% → {L['sticky']:.2f}%），CPI 同期{trend(dc)}（{ago(6)['cpi']:.2f}% → {L['cpi']:.2f}%）。" + ("漲價壓力還沒有傳到服務與房租這類慢變的價格。" if ds <= .15 and dc > .15 else "慢變的價格也在加速，這比 CPI 本身更值得注意。" if ds > .15 else "")]
     hi = S.mean(X[m]["wide"] for m in ms if "2022" <= m < "2024"); dw = L["wide"] - ago(12)["wide"]
-    view[0] += f"但漲價範圍{'正在擴大' if dw > 3 else '正在縮小' if dw < -3 else '變化不大'}：扣掉房租，漲幅超過 2% 的品項占 {L['wide']:.0f}% 權重，一年前是 {ago(12)['wide']:.0f}%，2022 至 2023 年平均是 {hi:.0f}%。"
+    view[0] += f"漲價範圍{'比一年前大' if dw > 3 else '比一年前小' if dw < -3 else '和一年前差不多'}：扣掉房租，漲幅超過 2% 的品項占 {L['wide']:.0f}% 權重，一年前是 {ago(12)['wide']:.0f}%，五個月前是 {ago(5)['wide']:.0f}%。2022 至 2023 年平均是 {hi:.0f}%。"
     dt12 = L["trim"] - ago(12)["trim"]
     rising = f"不過截尾平均一年來從 {ago(12)['trim']:.2f}% 升到 {L['trim']:.2f}%，底部也在墊高。2021 年就出現過同樣的組合，後來 CPI 沒有回落。" if dt12 > .5 else ""
     if gap <= -.3: view.append(f"截尾平均比 CPI 低 {-gap:.2f} 個百分點。過去這種情況，{nh[1]:.0f}% 的月份在一年後 CPI 走低。我們判斷 CPI 偏向回落，前提是油價與機票不再上漲。{rising}" + ("所以這個判斷的信心只有中等。" if rising else ""))
