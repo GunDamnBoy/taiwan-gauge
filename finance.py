@@ -12,6 +12,7 @@ from growth import load, pr, yoy, dif, neg, sub, ma, BASE, CON
 RATE = {"2026-12-18": 2.125}
 # 機構、2026 GDP、2027 GDP、2026 CPI、2027 CPI、發布日、前次 2027 GDP、來源
 FC = [("央行", 13.50, 7.08, 2.07, 2.02, "2026-12-17", 5.82, "https://focustaiwan.tw/business/202612170026"),
+      ("摩根士丹利", 13.5, 8.7, 2.0, 2.1, "2026-12-16", None, "https://news.pchome.com.tw/finance/pinview/20261216/index-79740771610472317003.html"),
       ("台綜院", 13.25, 6.25, None, None, "2026-12-16", None, "https://ec.ltn.com.tw/article/breakingnews/5674502"),
       ("國泰台大團隊", 13.1, 5.1, None, None, "2026-12-15", 5.1, "https://www.ctee.com.tw/news/20261216700172-439901"),
       ("主計總處", 13.28, 6.51, 2.07, 1.96, "2026-11-27", 6.04, "https://newtalk.tw/news/view/2026-11-27/1074129"),

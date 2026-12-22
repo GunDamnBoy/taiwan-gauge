@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>政策利率｜台灣景氣儀表</title>
+<meta name="description" content="台灣貨幣政策實際有多緊、利率規則的建議，以及下次理監事會升息的機率。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <nav class="nav" id="nav" aria-label="主題"></nav>
+  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
+  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
+  <div class="kpi" id="kpi"></div>
+</div></header>
+
+<section class="band"><div class="wrap"><h2>我們的看法</h2><p class="sub">文字依固定規則由數據產生，有新數據就更新。</p><ul class="view" id="view"></ul></div></section>
+
+<section class="band"><div class="wrap"><h2>實際比政策利率緊多少</h2><p class="sub">單位 %。有效利率是把市場利率超出常態的部分，加回重貼現率。</p><div class="lg" id="lgA"></div><div class="plot" id="pA"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>誰的借錢成本變高</h2><p class="sub" id="is"></p><table><thead><tr><th>利率</th><th class="n">最新 %</th><th class="n">比常態多</th></tr></thead><tbody id="it"></tbody></table></div>
+  <div><h2>緊縮程度的不同算法</h2><p class="sub">都是換算成重貼現率的 %。</p><table><thead><tr><th>算法</th><th class="n">數值</th></tr></thead><tbody id="ef"></tbody></table><div class="note" id="en" style="margin-top:12px"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>規則算出來的利率</h2><p class="sub" id="rs"></p><table><thead><tr><th>規則</th><th class="n">利率 %</th></tr></thead><tbody id="ru"></tbody></table></div>
+  <div><h2>規則能不能相信</h2><div class="note" id="rn" style="margin-top:10px"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>央行跟規則差多少</h2><p class="sub">重貼現率與標準泰勒規則（%）。兩條線越遠，代表央行越不照規則走。</p><div class="lg" id="lgB"></div><div class="plot" id="pB"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div id="nb"><h2 id="nh"></h2><p class="sub">三個模型的平均。</p><table><thead><tr><th>結果</th><th class="n">機率</th></tr></thead><tbody id="np"></tbody></table><p class="note" id="nn" style="margin-top:12px"></p></div>
+  <div><h2>這個機率有沒有用</h2><div class="note" id="pn" style="margin-top:10px"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>過去第一次升息之後</h2><p class="sub">至少一年沒升息之後的第一次升息，以及加權指數（月均）之後的漲跌。</p><table><thead><tr><th>第一次升息</th><th class="n">共升幾次</th><th class="n hs">利率變化</th><th class="n">股市半年後</th><th class="n">一年後</th></tr></thead><tbody id="cy"></tbody></table><p class="note" id="cn" style="margin-top:12px"></p></div></section>
+
+<section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
+
+<script src="app.js"></script>
+<script>
+nav('policy');
+load('data/policy.json',D=>{
+  const b=t=>E('b',{text:t}),td=(x,n)=>E('td',n?{class:'n'}:{},x instanceof Node?x:String(x)),tr=(...x)=>E('tr',{},...x.map((v,i)=>td(v,i))),nx=`${+D.next.slice(5,7)}/${+D.next.slice(8)}`,ym2=m=>`${m.slice(0,4)} 年 ${+m.slice(5)} 月`,pc=v=>v==null?'還沒滿':sg(v,0)+'%';
+  $('mo').textContent=D.date.replaceAll('-','/');$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每日重估';$('pill').className='chip ok';
+  kpi([['重貼現率',f(D.rate,3)+'%','2026/12/18 起'],['有效利率',f(D.eff_now)+'%',`比常態多 ${f(D.add)}`],['實質利率',sg(D.real)+'%',`2009–2019 平均 ${f(D.real_n)}%`],D.stale?['下次理監事會','待更新','日期已過']:[`${nx} 再升半碼`,D.p[2]+'%','模型估計']]);
+  views(D.view,['緊在哪裡','算不算緊','下一步','什麼會改變看法']);
+  legend('lgA',['pol','eff'],['var(--s0)','var(--s1)']);line('pA',D.a,['pol','eff'],['var(--s0)','var(--s1)'],999,{h:320,step:1,aria:'重貼現率與有效利率'});
+  $('is').textContent=`${ym2(D.em)}，升息之前。常態是 2009 到 2019 年和重貼現率的平均差距。`;
+  $('it').replaceChildren(...D.items.map(x=>E('tr',{},E('td',{},x.n,E('small',{text:x.g})),td(f(x.v),1),td(x.x>=.3?b(sg(x.x)):sg(x.x),1))));
+  $('ef').replaceChildren(tr('重貼現率',f(D.rate,3)),tr(b('有效利率，三組等權'),b(f(D.eff_now))),tr('有效利率，放款占七成',f(D.rate+D.wt)),tr('實質：減核心通膨',sg(D.real)),tr('實質：減截尾平均通膨',sg(D.real_trim)));
+  $('en').append(E('p',{text:`換不同年份當常態，多出來的部分是 ${f(D.alt[0])} 到 ${f(D.alt[1])}。如果讓銀行放款占七成，只剩 ${f(D.wt)}，因為多數人是向銀行借錢。`}),E('p',{text:`市場利率只到 ${+D.em.slice(5)} 月。有效利率的最新值假設這次升息會完全反映。`}),E('p',{text:`銀行要存在央行的準備金占存款 ${f(D.rr)}%，2009 到 2019 年平均是 ${f(D.rr0)}%。這會讓銀行資金變少，部分影響已經反映在市場利率裡。房貸成數等管制不會反映在利率上，所以這裡沒有算進去。`}));
+  $('rs').textContent=`核心通膨 ${f(D.core)}%，失業率 ${f(D.un)}%，過去十年平均失業率 ${f(D.ubar)}%。`;
+  $('ru').replaceChildren(...D.rules.map(x=>E('tr',{},E('td',{},x.n,E('small',{text:x.d})),td(f(x.v),1))),tr(b('現在的重貼現率'),b(f(D.rate,3))));
+  $('rn').append(E('p',{text:`2009 到 2019 年，重貼現率平均只比標準規則${D.dev[0]>=0?'高':'低'} ${f(Math.abs(D.dev[0]))} 個百分點。2022 年以後平均低了 ${f(Math.abs(D.dev[1]))}，央行明顯不照規則走。`}),E('p',{text:'所以規則只能告訴我們方向：利率還有上升空間。它不能告訴我們央行會升到哪裡。'}),E('p',{text:`規則用失業率，沒有用 GDP。如果用 GDP 成長率 ${f(D.gy,1)}%，算出來會是 ${f(D.gdp_rule,1)}%。這不合理，因為 AI 出口帶動的成長沒有等比例變成國內物價壓力。`}),E('p',{text:'最不確定的是中性利率。它從 0.8% 改成 0%，標準規則的答案就少 0.8 個百分點。'}));
+  legend('lgB',['pol','rule'],['var(--s0)','var(--s1)']);line('pB',D.b,['pol','rule'],['var(--s0)','var(--s1)'],999,{h:300,step:1,aria:'重貼現率與標準泰勒規則'});
+  if(D.stale)$('nb').remove();else{$('nh').textContent=`${+D.next.slice(5,7)} 月 ${+D.next.slice(8)} 日理監事會`;$('np').replaceChildren(tr(b('升息'),b(D.p[2]+'%')),tr('不動',D.p[1]+'%'),tr('降息',D.p[0]+'%'));$('nn').replaceChildren(`三個模型的升息機率從 ${D.each[0]}% 到 ${D.each[1]}%。摩根士丹利在 12 月 16 日預測，下一次升息在 2027 年 6 月，升到 2.25%。`,E('a',{href:'https://news.pchome.com.tw/finance/pinview/20261216/index-79740771610472317003.html',target:'_blank',rel:'noreferrer',style:'color:inherit;margin-left:4px',text:'來源'}))}
+  $('pn').append(E('p',{text:`央行很有慣性。1999 年以來，升息後的下一季再升息的比例是 ${D.rep}%（${D.rep_n} 次）。`}),E('p',{text:`所以「跟上次一樣」就猜對 ${D.same}%，我們的模型只猜對 ${D.acc}%。模型的機率稍微準一點，但差距很小。（對數損失 ${f(D.ll[0],3)} 對 ${f(D.ll[1],3)}，越低越好，回測 ${D.nbt} 次會議。）`}),E('p',{text:'央行總裁說這次是「預防性升息」，還不能斷定進入升息循環。如果這次只是單次動作，模型會高估下次升息的機率。2024 年 3 月那次就只升了一次。'}));
+  $('cy').replaceChildren(...D.cyc.map((x,i)=>{const L=i==D.cyc.length-1&&x.s6==null,B=L?b:t=>t;return E('tr',{},td(B(x.d.replaceAll('-','/'))),td(B(L?`目前 ${x.n}`:x.n),1),E('td',{class:'n hs',text:`${x.frm} → ${x.to}`}),td(B(pc(x.s6)),1),td(B(pc(x.s12)),1))}));
+  const Z=D.cyc.filter(x=>x.s6!=null);$('cn').textContent=`${Z.length} 次裡有 ${Z.filter(x=>x.n>1).length} 次後來繼續升。股市的結果好壞都有，升息本身不能判斷股市方向。`;
+  $('note').append(E('p',{text:'有效利率：參考舊金山聯準銀行的作法。分銀行放款、票券、債券三組，算市場利率和重貼現率的差距，再減掉 2009 到 2019 年的平均差距。三組平均後加回重貼現率。美國版用十二個變數的共同成分，我們用平均，比較好懂。公司債每月發行很少，取最近五筆的中位數。'}),E('p',{text:'利率規則：參考克里夫蘭聯準銀行的作法。標準規則＝中性實質利率＋核心通膨＋0.5 ×（核心通膨 − 2%）＋0.5 × 失業缺口。失業缺口是過去十年平均失業率減現在，再乘 2。圖上的規則用三個月平均的核心通膨，減少春節影響。'}),E('p',{text:'央行沒有正式的通膨目標。2% 是我們選的參考值。'}),E('p',{text:'下次決定：三個有序羅吉斯迴歸的平均，用上次決定、聯準會半年內的利率變化、GDP 成長率、核心通膨。每次回測只用當時以前的會議。通膨與 GDP 用的是修正後的數字。'}),E('p',{text:`理監事會日期與最新利率由人工更新。更新時間 ${D.updated}。本頁為研究參考，不是投資建議。`}));
+});
+</script>
+</body>
+</html>

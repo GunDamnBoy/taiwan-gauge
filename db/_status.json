@@ -515,5 +515,19 @@
   "first": "2023-01-01",
   "added": 0,
   "revised": 0
+ },
+ "fed": {
+  "name": "美國政策利率（月底）",
+  "org": "國際清算銀行",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 1,
+  "last": "2026-11",
+  "first": "1985-01",
+  "added": 503,
+  "revised": 0
  }
 }

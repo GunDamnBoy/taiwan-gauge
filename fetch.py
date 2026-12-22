@@ -175,6 +175,12 @@ def s_margind():
         time.sleep(1.5)
     if not got: raise RuntimeError("證交所沒有回應")
 
+def s_fed():
+    R = rows_csv(get("https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/M.US?format=csv")); h = R[0]; t, v = h.index("TIME_PERIOD"), h.index("OBS_VALUE")
+    for r in R[1:]:
+        x = num(r[v]) if len(r) > v else None
+        if x is not None and x == x and r[t] >= "1985": yield "聯準會政策利率中點", r[t], x
+
 def s_oil():
     """中油零售牌價，日期是生效日。現值每天抓；歷史端點不穩定，抓得到就補齊。"""
     P = {"113F 1209200": ("92 無鉛汽油", 1), "113F 1209500": ("95 無鉛汽油", 2), "113F 1209800": ("98 無鉛汽油", 3), "113F 5100100": ("超級柴油", 4)}; roc = lambda t: f"{int(t[:-4])+1911}-{t[-4:-2]}-{t[-2:]}"
@@ -257,6 +263,7 @@ SOURCES = {
  "bounce": ("退票", "央行", "M", lambda: wide(get(CBC + "EF70M01.csv"), {"退票比率-金額": "退票金額比率"})),
  "lend":   ("銀行放款（部門別）", "央行", "M", lambda: wide(get(CBC + "EI86M01.csv"), {"合計-原始值": "放款合計", "公營事業-原始值": "公營事業", "民營企業-原始值": "民營企業", "個人等-原始值": "個人"})),
  "m2":     ("貨幣總計數", "央行", "M", lambda: wide(get(CBC + "EF15M01.csv"), {"Ｍ１Ｂ-原始值": "M1B", "Ｍ２-原始值": "M2"})),
+ "fed":    ("美國政策利率（月底）", "國際清算銀行", "M", s_fed),
  "oil":    ("油品零售牌價", "中油", "W", s_oil),
  "power":  ("每日尖峰負載（人工補抓）", "台電", "D", s_power),
  "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),

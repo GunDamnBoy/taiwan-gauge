@@ -7,7 +7,7 @@ POLICY = dict(date="2026-12-17", until="2027-03-18", text="央行在 2026 年 12
               url="https://news.cts.com.tw/cna/money/202612/202612173113046.html", src="中央社")
 
 def main():
-    I, G, J, D, F, C, K = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor", "gdp", "finance", "cycle", "outlook"))
+    I, G, J, D, F, C, K, B = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor", "gdp", "finance", "cycle", "outlook", "policy"))
     st = json.load(open("db/_status.json", encoding="utf-8")); now = dt.datetime.now(TZ); today = now.strftime("%Y-%m-%d")
     s = {k: v[-1] for k, v in I["series"].items()}; ago = lambda k, n: I["series"][k][-1 - n]
     non, ai, diff = (G["series"][k][-1] for k in ("non", "ai", "diff")); job = J["series"]["mom"][-1]; n_on = sum(x["on"] for x in J["lights"])
@@ -25,18 +25,20 @@ def main():
     pol = POLICY if today < POLICY["until"] else None
     view.insert(2, f"金融壓力指數 {F['stress']:.0f}，屬於{F['level']}。股市離一年高點 {F['dd']:.0f}%。金融情勢指數兩個月內從 {F['fci2']:+.2f} 變成 {F['fci']:+.2f}（正值代表偏緊）。" + f"一年內景氣開始收縮的機率約 {C['year']:.0f}%，平均是 {C['base_year']:.0f}%。")
     fin = f"金融壓力偏高，也不利於連續升息。" if F["stress"] >= 70 and not hot else ""
-    view.append((pol["text"] if pol else "") + why + fin + rate)
+    nxt_ = "" if B["stale"] else f"模型估計 {int(B['next'][5:7])} 月理監事會再升半碼的機率約 {B['p'][2]:.0f}%。"
+    view.append((pol["text"] if pol else "") + why + fin + rate + f"市場利率比常態多出 {B['add']:.2f} 個百分點，但實質利率只有 {B['real']:.1f}%。" + nxt_)
     view = [re.sub(r"-(?=\d)", "−", t) for t in view]
     try: old = json.load(open("data/index.json", encoding="utf-8")).get("days", [])
     except (OSError, ValueError): old = []
     days = [dict(date=today)] + [d for d in old if d["date"] != today][:29]      # daily-desk 的更新紀錄，留 30 天
     out = dict(updated=now.strftime("%Y-%m-%d %H:%M"), days=days, month=I["month"], headline=f"{a}；{b}", h=[a, b], summary=" ".join(view[:4]), view=view, policy=pol,
-        cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, gdp=D["est"], gdp_q=D["q"], gdp_prev=D["prev"], gdp_lo=D["lo"], gdp_hi=D["hi"], u=J["u"], wage=J["wage"], lights=n_on, stress=F["stress"], stress_level=F["level"], fci=F["fci"], fci_prev=F["fci2"], finance_date=F["date"], risk_lo=K["yq"][1], risk_hi=K["yq"][5], risk_mid=K["yq"][3], risk_year=K["year"], cpi_p2=K["cpi"]["p2"], rec_now=C["now"], rec_year=C["year"], growth_month=G["month"],
+        cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, gdp=D["est"], gdp_q=D["q"], gdp_prev=D["prev"], gdp_lo=D["lo"], gdp_hi=D["hi"], u=J["u"], wage=J["wage"], lights=n_on, stress=F["stress"], stress_level=F["level"], fci=F["fci"], fci_prev=F["fci2"], finance_date=F["date"], risk_lo=K["yq"][1], risk_hi=K["yq"][5], risk_mid=K["yq"][3], risk_year=K["year"], cpi_p2=K["cpi"]["p2"], rate=B["rate"], rate_eff=B["eff_now"], hike_p=None if B["stale"] else B["p"][2], next_meeting=B["next"], rec_now=C["now"], rec_year=C["year"], growth_month=G["month"],
         topics=[dict(id="growth", name="景氣", month=G["month"], h1=G["h1"], lead=G["lead"], spark=dict(months=G["months"][-37:], ai=G["series"]["ai"][-37:], non=G["series"]["non"][-37:])),
                 dict(id="gdp", name="GDP 預估", month=D["q"], h1=D["h1"], lead=D["lead"], spark=dict(months=D["spark"]["months"], gdp=D["spark"]["gdp"])),
                 dict(id="outlook", name="展望風險", month=K["q"], h1=K["h1"], lead=K["lead"], spark=dict(past=K["past"], fan=K["fan"])),
                 dict(id="labor", name="就業", month=J["month"], h1=J["h1"], lead=J["lead"], spark=dict(months=J["months"][-61:], level=J["series"]["level"][-61:], mom=J["series"]["mom"][-61:])),
                 dict(id="finance", name="金融與預期", month=F["now"], h1=F["h1"], lead=F["lead"], spark=dict(months=F["s"]["months"][-61:], stress=F["s"]["series"]["stress"][-61:])),
+                dict(id="policy", name="政策利率", month=B["em"], h1=B["h1"], lead=B["lead"], spark=dict(months=B["a"]["months"][-73:], pol=B["a"]["series"]["pol"][-73:], eff=B["a"]["series"]["eff"][-73:])),
                 dict(id="inflation", name="通膨", month=I["month"], h1=I["h1"], lead=I["lead"], spark=dict(months=I["months"][-37:], cpi=I["series"]["cpi"][-37:], sticky=I["series"]["sticky"][-37:])),
                 dict(id="cycle", name="景氣收縮機率", month=C["month"], h1=C["h1"], lead=C["lead"], spark=dict(months=C["a"]["months"][-73:], pnow=C["a"]["series"]["pnow"][-73:]))],
         db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "error", "checked")}) for k, v in st.items()],
