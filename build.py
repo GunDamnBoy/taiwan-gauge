@@ -99,7 +99,11 @@ def main():
         recon=dict(mine=r(L["recon"]), official=L["cpi"], mean_abs=r(S.mean(abs(X[m]["recon"] - X[m]["cpi"]) for m in ms))),
         db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "error", "checked")}) for k, v in st.items()])
     json.dump(out, open("data/inflation.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    json.dump(dict(updated=out["updated"], month=now, headline=h1, summary=lead, cpi=L["cpi"], trim=r(L["trim"]), sticky=r(L["sticky"]), wide=r(L["wide"]),
+    today = out["updated"][:10]   # days 給 daily-desk 的更新紀錄用，每天一筆，留 30 天
+    try: old = json.load(open("data/index.json", encoding="utf-8")).get("days", [])
+    except (OSError, ValueError): old = []
+    days = [dict(date=today)] + [d for d in old if d["date"] != today][:29]
+    json.dump(dict(updated=out["updated"], days=days, month=now, headline=h1, summary=lead, cpi=L["cpi"], trim=r(L["trim"]), sticky=r(L["sticky"]), wide=r(L["wide"]),
         sources_ok=sum(bool(v.get("ok")) for v in st.values()), sources=len(st)), open("data/index.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(now, h1); print(lead); print(*view, sep="\n")
     print([(x["g"], round(x["w"], 1), round(x["c"], 2), round(x["y"], 2), round(x["prev"], 2)) for x in C], round(tot, 2)); print(out["use"], out["const"], out["recon"], round(wb), round(L["sw"]))
