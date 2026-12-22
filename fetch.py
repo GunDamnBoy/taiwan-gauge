@@ -5,7 +5,7 @@ db/<來源>.csv 四欄：series, period, value, seen
   - 最新值 = 同一個 series＋period 的最後一列。seen 是第一次看到這個數字的日期。
 每個來源各自獨立，一個失敗不影響其他來源。結果寫在 db/_status.json。
 """
-import csv, io, json, os, re, subprocess, sys, time, zipfile, datetime as dt
+import csv, io, json, os, re, subprocess, sys, time, urllib.parse, zipfile, datetime as dt
 
 TZ = dt.timezone(dt.timedelta(hours=8))
 TODAY = dt.datetime.now(TZ).strftime("%Y-%m-%d")
@@ -123,6 +123,26 @@ def s_wages():
                 m = re.search(rf"<{key}[^>]*>([\d,.]+)<", blk)
                 if m: yield f"{tag}｜{name}", p, num(m[1])
 
+def s_ordergoods():
+    """外銷訂單分貨品：每種貨品一個檔，缺一不可（否則占比會錯）。"""
+    for i in ("16361", "16362", "62442", "62443", "88815", "88816", "88817", "101461", "124177", "162492", "173802"):
+        u = urllib.parse.quote(catalog()[i][0], safe=":/?&=;%")
+        for r in rows_csv(get(u))[1:]:
+            if "美元" in r[0] and num(r[3]) is not None: yield r[1].strip(), period(r[2], True), num(r[3])
+
+def s_exports():
+    """財政部出口按主要貨品分（百萬美元）。欄名去掉幣別與編號，重複的名稱不收。"""
+    R = rows_csv(get(catalog()["8380"][0])); h = [re.sub(r"^.*/\s*|^\W*\d+[.)）]\s*", "", re.sub(r"^.*/\s*", "", x)) for x in R[0]]
+    if not {"電子零組件", "資通與視聽產品", "總計"} <= set(h): raise RuntimeError(f"欄名改了：{h[-3:]}")
+    for r in R[1:]:
+        m = re.match(r"\s*(\d+)年\s*(\d+)月", r[0])
+        for n, x in zip(h[1:], r[1:]) if m else ():
+            if num(x) is not None: yield n, f"{int(m[1])+1911}-{int(m[2]):02d}", num(x)
+
+def s_gdpind():
+    for m in re.finditer(r"<Item>[^<]*、([A-S]\.[^<]*|合計|進口稅|加值型營業稅|GDP)\(百分點\)</Item><TIME_PERIOD>(\d{4}Q\d)</TIME_PERIOD><FREQ>Q</FREQ>\s*<Item_VALUE>([^<]*)<", get(catalog()["6692"][0]).decode("utf-8-sig", "replace")):
+        if num(m[3]) is not None: yield m[1], m[2], num(m[3])
+
 SOURCES = {
  # 代號: (名稱, 機關, 頻率, 取數函式)
  "ndc":    ("景氣指標及構成項目", "國發會", "M", s_ndc),
@@ -133,6 +153,10 @@ SOURCES = {
  "wages":  ("薪資與受僱員工", "主計總處", "M", s_wages),
  "orders": ("外銷訂單", "經濟部", "M", lambda: ((r[0], period(r[1], True), num(r[2])) for r in rows_csv(get(MOEA + "b.csv"))[1:] if num(r[2]) is not None)),
  "ip":     ("工業生產指數（分業）", "經濟部", "M", lambda: moea(get(MOEA + "d.csv"), lambda r: r[0] == "生產指數" and len(r[1].strip()) <= 2 and num(r[3]) >= 8901)),
+ "ip4":    ("工業生產指數（細業）", "經濟部", "M", lambda: moea(get(MOEA + "d.csv"), lambda r: r[0] == "生產指數" and len(r[1].strip()) == 4 and 8 <= int(r[1].strip()[:2]) <= 34 and num(r[3]) >= 8901)),
+ "ordergoods": ("外銷訂單（分貨品）", "經濟部", "M", s_ordergoods),
+ "exports": ("出口（主要貨品）", "財政部", "M", s_exports),
+ "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),
  "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
  "claims": ("就業保險初次核付", "勞保局", "M", s_claims),
  "money":  ("貨幣市場利率", "央行", "M", lambda: wide(get(CBC + "EG41M01.csv"))),

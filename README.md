@@ -1,16 +1,18 @@
 # 台灣景氣儀表（taiwan-gauge）
 
-把美國地區聯準銀行的指標做成台灣版，全部使用政府公開資料。目前上線：通膨面板。
+把美國地區聯準銀行的指標做成台灣版，全部使用政府公開資料。目前上線：總覽、景氣、通膨。
 
 | 檔案 | 用途 |
 |---|---|
-| `fetch.py` | 抓 19 個官方來源，寫進 `db/`。只增不改，官方修正舊數字時會多一列並記下日期 |
+| `fetch.py` | 抓 23 個官方來源，寫進 `db/`。只增不改，官方修正舊數字時會多一列並記下日期 |
 | `items.py` | 每月抓 CPI 368 個查價項目的權數、指數、變動率（主計總處新聞稿附件） |
 | `cpi_items.py` | 解析查價項目試算表 |
-| `build.py` | 計算指標與文字，輸出 `data/inflation.json`、`data/index.json` |
-| `index.html` | 頁面，沿用 KB 設計系統 v1，本站色鈷藍 `#5b86ff` |
+| `build.py` | 通膨：輸出 `data/inflation.json` |
+| `growth.py` | 景氣：活動指數、產業擴散、AI 與非 AI 拆分，輸出 `data/growth.json` |
+| `overview.py` | 總覽：合成各主題結論，輸出 `data/index.json`（首頁與 daily-desk 卡片共用） |
+| `index.html`、`growth.html`、`inflation.html` | 三個頁面。共用 `app.css`、`app.js` |
 
-本機執行：`python fetch.py && python items.py && python build.py`，再用 `python -m http.server` 開頁面。
+本機執行：`python fetch.py && python items.py && python build.py && python growth.py && python overview.py`，再用 `python -m http.server` 開頁面。
 
 ## 注意
 - `build.py` 的分組 `G` 用 110 年基期的品項編號。主計總處下次改基期時要重新核對。
@@ -18,5 +20,9 @@
 - 版本庫的 `seen` 在 2026-12-22 以前沒有意義，那天是第一次匯入。之後才是真正的公布日。
 - 頁面只讀 `data/`，任何來源失敗都沿用舊值並顯示異常。
 
+- `growth.py` 的 `AI` 是 AI 供應鏈的細業代碼。`BASE` 是固定基準期，改了歷史數字會全部重算。
+- `overview.py` 的 `POLICY` 由人工更新。過了 `until` 日期就不再顯示。
+- 加新主題：寫一支輸出 `data/<主題>.json` 的程式、一個頁面，再改 `app.js` 的 `NAV` 與 `overview.py` 的 `topics`。
+
 ## 接下來的模組
-活動指數、產業擴散圖、景氣收縮機率、台灣 GDPNow、CPI 即時預測、勞動市場水準與動能、就業警訊、金融情勢與壓力、機構預測彙整。
+景氣收縮機率、台灣 GDPNow、CPI 即時預測、勞動市場水準與動能、就業警訊、金融情勢與壓力、機構預測彙整。

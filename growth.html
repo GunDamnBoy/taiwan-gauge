@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>景氣｜台灣景氣儀表</title>
+<meta name="description" content="台灣活動指數與產業擴散圖，AI 供應鏈與非 AI 分開計算。使用經濟部、財政部、主計總處等公開資料。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <nav class="nav" id="nav" aria-label="主題"></nav>
+  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
+  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
+  <div class="kpi" id="kpi"></div>
+</div></header>
+
+<section class="band"><div class="wrap"><h2>我們的看法</h2><p class="sub">文字依固定規則由數據產生，每月更新。</p><ul class="view" id="view"></ul></div></section>
+
+<section class="band"><div class="wrap"><h2>活動指數：AI 與非 AI</h2><p class="sub">0 是 2008 至 2024 年平均，1 是一個標準差。三個月平均。灰底是國發會認定的收縮期。</p>
+  <div class="ctl" id="ctl" role="group" aria-label="時間範圍"><button data-n="61" aria-pressed="true">近五年</button><button data-n="999" aria-pressed="false">2008 年起</button></div>
+  <div class="lg" id="lgA"></div><div class="plot" id="pA"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>非 AI 拆開看</h2><p class="sub">各組近三個月的平均分數。藍色高於長期平均，橘色低於平均，黑線是一年前。</p><div class="zb" id="grp"></div></div>
+  <div><h2>多少產業在成長</h2><p class="sub" id="dsub"></p><div class="lg" id="lgD"></div><div class="plot" id="pD"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2 id="lvh"></h2><p class="sub">製造業生產，2021 年平均是 100。12 個月平均。</p><div class="lg" id="lgL"></div><div class="plot" id="pL"></div></div>
+  <div><h2 id="exh"></h2><p class="sub">每月出口金額（十億美元），三個月平均。金額含漲價，不等於出貨量。</p><div class="lg" id="lgX"></div><div class="plot" id="pX"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>產業熱度圖</h2><p class="sub">製造業中業別的生產年增率，三個月平均，近 12 個月。依最新一期排序，最右邊是最新年增率（%）。</p><div class="heat" id="heat"></div><div class="key"><span>−20% 以下</span><i></i><span>+20% 以上</span></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>非 AI 裡誰在推、誰在拖</h2><p class="sub">對非 AI 生產年增率的貢獻（百分點），近三個月。</p><table><thead><tr><th>細業</th><th class="n">年增 %</th><th class="n">貢獻</th></tr></thead><tbody id="mov"></tbody></table></div>
+  <div><h2 id="gdh"></h2><p class="sub" id="gds"></p><div class="bars" id="gdp"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>這些指數有沒有用</h2><p class="sub">和現成的單一指標比。GDP 相關是與經濟成長率的相關係數，越接近 1 越好。分辨收縮期 50% 等於亂猜。</p><div class="tw"><table><thead><tr><th>指標</th><th class="n">GDP 相關<br>到 2023</th><th class="n">GDP 相關<br>到最新</th><th class="n">分辨<br>收縮期</th></tr></thead><tbody id="use"></tbody></table></div><div class="note" id="unote" style="margin-top:14px"></div></div></section>
+
+<section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
+
+<script src="app.js"></script>
+<script>
+nav('growth');
+load('data/growth.json',D=>{
+  const s=D.series,l=k=>s[k].at(-1),a=(k,n)=>s[k].at(-1-n),L=D.level.series,X=D.exports.series,ca='var(--s2)',cn='var(--s1)';
+  $('mo').textContent=`資料月份 ${ym(D.month)}`;$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每月更新';$('pill').className='chip ok';
+  kpi([['非 AI 活動指數',sg(l('non')),`半年前 ${sg(a('non',6))}`],['AI 活動指數',sg(l('ai')),`半年前 ${sg(a('ai',6))}`],['成長的非 AI 細業',f(l('diff'),0)+'%',`半年前 ${f(a('diff',6),0)}%`],['非 AI 生產年增',f(D.prod.non,1)+'%',`AI 是 ${f(D.prod.ai,0)}%`]]);
+  views(D.view,['現在','接下來','什麼會改變看法']);
+  legend('lgA',['ai','non'],[ca,cn],'長期平均');seg('ctl',n=>line('pA',D,['ai','non'],[ca,cn],n,{h:320,ref:0,unit:'',shade:D.con,aria:'AI 與非 AI 活動指數走勢'}));
+  const m=Math.max(1.5,...D.groups.flatMap(g=>[Math.abs(g.now),Math.abs(g.prev)])),p=v=>50+v/m*50;
+  $('grp').replaceChildren(...D.groups.map(g=>E('div',{class:'zr'},E('span',{text:g.g}),E('span',{class:'t'},E('i',{class:g.now<0?'n':'',style:`left:${Math.min(50,p(g.now))}%;width:${Math.abs(p(g.now)-50)}%`}),E('u',{style:`left:${p(g.prev)}%`})),E('b',{class:'num',text:sg(g.now)}),E('small',{text:g.items.map(i=>`${i.n} ${sg(i.z,1)}`).join('、')}))));
+  $('dsub').textContent=`${D.n_non} 個非 AI 製造業細業，生產年增率為正的占比（%）。三個月平均，不加權。`;
+  legend('lgD',['diff'],[cn],'50%');line('pD',D,['diff'],[cn],121,{h:260,zero:1,step:25,d:0,ref:50,shade:D.con,aria:'成長的非 AI 細業占比走勢'});
+  $('lvh').textContent=L.non.at(-1)<100?`非 AI 生產還比 2021 年低 ${f(100-L.non.at(-1),0)}%`:'非 AI 生產已回到 2021 年水準';
+  legend('lgL',['ai','non'],[ca,cn],'2021 年平均');line('pL',D.level,['ai','non'],[ca,cn],999,{h:260,zero:1,step:50,d:0,ref:100,unit:'',aria:'AI 與非 AI 生產水準'});
+  $('exh').textContent=`出口有 ${f(D.ex_share,0)}% 是 AI 相關貨品`;legend('lgX',['ai','non'],[ca,cn]);line('pX',D.exports,['ai','non'],[ca,cn],999,{h:260,zero:1,step:20,d:0,unit:'',aria:'AI 與非 AI 出口金額'});
+  const col=v=>{const q=Math.min(1,Math.abs(v)/20)*100;return `background:color-mix(in oklab,var(${v>=0?'--s1':'--s2'}) ${q.toFixed(0)}%,var(--soft))`};
+  $('heat').replaceChildren(E('div',{class:'hr'},E('span'),...D.heat.months.map((x,i)=>E('small',{class:'num',text:i%2?(+x.slice(5)):''})),E('small',{text:''})),...D.heat.rows.map(r=>E('div',{class:'hr'},E('span',{title:r.n,text:(r.ai?'◆ ':'')+r.n}),...r.v.map((v,i)=>E('i',{title:`${r.n} ${ym(D.heat.months[i])} ${sg(v,1)}%`,style:col(v)})),E('b',{class:'num',text:sg(r.v.at(-1),0)}))));
+  $('heat').after(E('p',{class:'note',style:'margin:8px 0 0',text:'◆ 是 AI 供應鏈所在的業別。上方數字是月份。'}));
+  $('mov').replaceChildren(...D.up.slice(0,5).concat(D.down.slice(0,5).reverse()).map(t=>E('tr',{},E('td',{text:t.n}),E('td',{class:'n',text:sg(t.y,0)}),E('td',{class:'n',text:sg(t.c)}))));
+  const G=D.gdp,mx=Math.max(...G.rows.map(r=>r.c));$('gdh').textContent=`GDP 成長有 ${f(G.share,0)}% 來自三個行業`;$('gds').textContent=`${G.q} 經濟成長率 ${f(G.total)}%，各行業的貢獻（百分點）。`;
+  $('gdp').replaceChildren(...G.rows.map((r,i)=>E('div',{class:'br'+(i<3?' hot':'')},E('span',{text:r.n}),E('span',{class:'t'},E('i',{style:`left:0;width:${Math.max(0,r.c)/mx*100}%`})),E('b',{class:'num',text:f(r.c)}))));
+  $('use').replaceChildren(...D.use.map(u=>E('tr',{},E('td',{},E('b',{text:u.n})),E('td',{class:'n',text:f(u.c1)}),E('td',{class:'n',text:f(u.c2)}),E('td',{class:'n',text:f(u.auc,0)+'%'}))));
+  const U=Object.fromEntries(D.use.map(u=>[u.n,u]));
+  $('unote').append(E('p',{text:`有用的地方：可以看出 GDP 的成長來自哪裡。非 AI 指數與 GDP 的相關係數，從 ${f(U['非 AI 指數'].c1)} 降到 ${f(U['非 AI 指數'].c2)}。這代表 2024 年以後，GDP 越來越不能代表多數產業。`}),E('p',{text:`沒有用的地方：預測力沒有贏過現成指標。總指數與 GDP 的相關是 ${f(U['總指數'].c1)}，國發會同時指標是 ${f(U['國發會同時指標年增率'].c1)}。分辨收縮期的能力是 ${f(U['總指數'].auc,0)}%，還輸給 PMI 的 ${f(U['PMI'].auc,0)}%。所以不要用它判斷衰退。`}));
+  $('note').append(E('p',{text:`AI 供應鏈：製造業的 ${D.n_ai} 個細業，包括${D.ai_names.join('、')}，約占製造業 ${f(D.w_ai,0)}% 權重。這個定義偏寬。積體電路也用在手機與汽車，官方沒有單獨的 AI 統計。出口用電子零組件加資通與視聽產品，接單用電子產品加資訊與通信產品。`}),
+    E('p',{text:`活動指數：方法仿照芝加哥聯準銀行的全國活動指數，取各項年增率的第一主成分。AI 用 5 項，非 AI 用 19 項。主成分分別解釋 ${f(D.var[0],0)}% 與 ${f(D.var[1],0)}% 的變動。基準期固定在 2008 至 2024 年，所以歷史數字不會每月改變。AI 指數目前超出歷史範圍，只能看方向，不要解讀倍數。`}),
+    E('p',{text:`產業擴散：概念來自費城聯準銀行的各州同時指數，把州換成產業。每個細業不論大小都算一票。`}),
+    E('p',{text:`權數：官方沒有公開細業權數，我們用官方的上層指數反推。${ym(D.month)} 重組後的製造業年增率是 ${f(D.recon.mine)}%，官方檔案是 ${f(D.recon.official)}%。2008 年以來平均差 ${f(D.recon.mean_abs)} 個百分點。`}),
+    E('p',{text:`官方的開放資料檔可能和當月新聞稿差幾個小數點，本頁用開放資料檔。1 月與 2 月用平均，避開春節影響。更新時間 ${D.updated}。本頁為研究參考，不是投資建議。`}));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通膨｜台灣景氣儀表</title>
+<meta name="description" content="每月用主計總處 368 個 CPI 查價項目，計算截尾平均、中位數、黏性與彈性物價、漲價廣度。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <nav class="nav" id="nav" aria-label="主題"></nav>
+  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
+  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
+  <div class="kpi" id="kpi"></div>
+</div></header>
+
+<section class="band"><div class="wrap"><h2>我們的看法</h2><p class="sub">文字依固定規則由數據產生，每月 CPI 公布後更新。</p><ul class="view" id="view"></ul></div></section>
+
+<section class="band"><div class="wrap"><h2>CPI 跳動大，截尾平均看得到底部</h2><p class="sub">年增率（%）。截尾平均去掉漲跌最極端的上下各 8% 權重。</p>
+  <div class="ctl" id="ctl" role="group" aria-label="時間範圍"><button data-n="37" aria-pressed="true">近三年</button><button data-n="999" aria-pressed="false">2014 年起</button></div>
+  <div class="lg" id="lgA"></div><div class="plot" id="pA"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>誰在推動 CPI</h2><p class="sub">對年增率的貢獻（百分點）。藍色是漲幅超過 2% 的類別，黑線是一年前。</p><div class="bars" id="bars"></div></div>
+  <div><h2>貢獻最大的 10 個品項</h2><p class="sub">權重乘以年增率。</p><table><thead><tr><th>品項</th><th class="n">權重 %</th><th class="n">年增 %</th><th class="n">貢獻</th></tr></thead><tbody id="top"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>黏性與彈性物價</h2><p class="sub">年增率（%）。黏性物價是過半月份幾乎不變價的品項，反映較持久的壓力。</p><div class="lg" id="lgB"></div><div class="plot" id="pB"></div></div>
+  <div><h2>漲價廣度</h2><p class="sub" id="wsub"></p><div class="lg" id="lgC"></div><div class="plot" id="pC"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>各項指標比較</h2><div class="tw"><table><thead><tr><th>指標</th><th class="n">最新</th><th class="n">3 個月前</th><th class="n">1 年前</th><th class="n hs">2014 年起平均</th></tr></thead><tbody id="cmp"></tbody></table></div></div></section>
+
+<section class="band"><div class="wrap"><h2>這些指標有沒有用</h2><p class="sub" id="usub"></p><div class="tw"><table><thead><tr><th>指標</th><th class="n">每月跳動</th><th class="n">一年後誤差</th><th class="n">方向猜對</th><th class="n">對照組</th></tr></thead><tbody id="use"></tbody></table></div><div class="note" id="unote" style="margin-top:14px"></div></div></section>
+
+<section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
+
+<script src="app.js"></script>
+<script>
+nav('inflation');
+load('data/inflation.json',D=>{
+  const s=D.series,l=k=>s[k].at(-1),a=(k,n)=>s[k].at(-1-n),avg=k=>s[k].reduce((p,c)=>p+c)/s[k].length,ok=D.db.filter(d=>d.ok).length;
+  $('mo').textContent=`資料月份 ${ym(D.month)}`;$('h1').textContent=D.h1;$('lead').textContent=D.lead;
+  pill(ok,D.db.length);
+  const df=(k,u='')=>{const d=l(k)-a(k,1);return `較上月 ${d>=0?'+':'−'}${f(Math.abs(d),k=='wide'?1:2)}`};
+  $('kpi').replaceChildren(...[['CPI 年增率','cpi'],['截尾平均','trim'],['黏性物價','sticky'],['漲價廣度','wide']].map(([t,k])=>E('div',{},E('small',{text:t}),E('b',{class:'num',text:f(l(k),k=='wide'?0:2)+'%'}),E('em',{text:df(k)}))));
+  $('view').replaceChildren(...D.view.map((t,i)=>E('li',{},E('b',{text:['現在','接下來一年','什麼會改變看法'][i]}),t)));
+  const cA=['var(--s0)','var(--s2)','var(--s1)'],kA=['cpi','core','trim'];legend('lgA',kA,cA,'2% 參考線');
+  const A=n=>line('pA',D,kA,cA,n,{h:320,ref:2,aria:'CPI、核心 CPI 與截尾平均年增率走勢'});let oa=A(37);
+  $('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;oa.disconnect();[...$('ctl').children].forEach(x=>x.setAttribute('aria-pressed',x==b));oa=A(+b.dataset.n)});
+  const mx=Math.max(...D.contrib.map(c=>Math.max(c.c,c.prev))),mn=Math.min(0,...D.contrib.map(c=>Math.min(c.c,c.prev))),p=v=>(v-mn)/(mx-mn)*100;
+  $('bars').replaceChildren(...D.contrib.map(c=>E('div',{class:'br'+(c.y>2?' hot':''),title:`權重 ${f(c.w,1)}%，年增 ${f(c.y)}%，一年前貢獻 ${f(c.prev)}`},E('span',{text:c.g.replace(/（.*/,'')}),E('span',{class:'t'},E('i',{style:`left:${p(Math.min(0,c.c))}%;width:${p(Math.max(0,c.c))-p(Math.min(0,c.c))}%`}),E('u',{style:`left:${p(c.prev)}%`})),E('b',{class:'num',text:f(c.c)}))));
+  $('top').replaceChildren(...D.top.map(t=>E('tr',{},E('td',{text:t.n}),E('td',{class:'n',text:f(t.w)}),E('td',{class:'n',text:f(t.y,1)}),E('td',{class:'n',text:f(t.c)}))));
+  const kB=['flex','sticky'],cB=['var(--s2)','var(--s1)'];legend('lgB',kB,cB);line('pB',D,kB,cB,85,{h:260,aria:'黏性與彈性物價年增率走勢'});
+  $('wsub').textContent='漲幅超過 2% 的品項占多少權重（%），不含房租。';
+  legend('lgC',['wide'],['var(--s1)'],`2014–2019 年平均 ${f(D.wide_base,0)}%`);line('pC',D,['wide'],['var(--s1)'],85,{h:260,zero:1,step:20,d:0,ref:D.wide_base,aria:'漲價廣度走勢'});
+  $('cmp').replaceChildren(...['cpi','core','trim','med','sticky','flex','wide'].map(k=>{const d=k=='wide'?0:2;return E('tr',{},E('td',{},E('b',{text:N[k]})),...[l(k),a(k,3),a(k,12)].map(v=>E('td',{class:'n',text:f(v,d)})),E('td',{class:'n hs',text:f(avg(k),d)}))}));
+  $('usub').textContent=`用 2014 年以來的 ${D.use_n} 個月，檢查每個指標能不能說中一年後的 CPI。`;
+  $('use').replaceChildren(...D.use.map(u=>E('tr',{},E('td',{},E('b',{text:N[u.k]})),E('td',{class:'n',text:f(u.jump)}),E('td',{class:'n',text:f(u.rmse)}),E('td',{class:'n',text:u.hit?f(u.hit,0)+'%':'—'}),E('td',{class:'n',text:u.base?f(u.base,0)+'%':'—'}))));
+  const U=Object.fromEntries(D.use.map(u=>[u.k,u]));
+  $('unote').append(E('p',{text:`有用的地方：截尾平均每月只跳動 ${f(U.trim.jump)} 個百分點，CPI 是 ${f(U.cpi.jump)}。看它比較不會被單月的菜價或油價誤導。`}),E('p',{text:`沒有用的地方：它預測一年後 CPI 的能力，和核心 CPI 差不多（誤差 ${f(U.trim.rmse)} 對 ${f(U.core.rmse)}）。方向猜對率 ${f(U.trim.hit,0)}%，只比「猜 CPI 會回到平均」的 ${f(U.trim.base,0)}% 略高。所以把它當成觀察現況的工具，不要當成預測工具。`}),E('p',{text:'方向猜對率只計算指標與 CPI 差距達 0.3 個百分點的月份。各月的觀察期互相重疊，實際的獨立樣本比表面少很多。'}));
+  $('note').append(E('p',{text:`來源是主計總處每月公布的 368 個查價項目，權數用當月公布值。非產季水果當月沒有權數。全部採年增率，所以不必季節調整，但轉折會比月增率慢。中位數與漲價廣度先扣掉住宅租金，因為它一項就占約 15%，會讓這兩個指標失真。`}),E('p',{text:`黏性物價：歷史上過半月份的變動不到 0.3% 的品項，目前占 ${f(D.sticky_weight,0)}% 權重。分類用全部歷史決定，是我們自訂的標準，和亞特蘭大聯準銀行的分法不同。`}),E('p',{text:`對帳：各品項加權後是 ${f(D.recon.mine)}%，官方 CPI 是 ${f(D.recon.official)}%。歷史平均差距 ${f(D.recon.mean_abs)} 個百分點，因為官方用固定基期權數加總指數，我們直接加權年增率。貢獻圖用我們的加總。`}),E('p',{text:`2% 是常用的參考線，台灣央行沒有正式的通膨目標。農曆春節落在不同月份，會讓 1 月與 2 月的年增率失真，兩個月要合併看。更新時間 ${D.updated}。資料來源為政府公開資料，本頁為研究參考，不是投資建議。`}));
+});
+</script>
+</body>
+</html>
