@@ -13,7 +13,7 @@ DB = "db"
 
 def get(url, tries=3):
     for i in range(tries):
-        p = subprocess.run(["curl", "-sL", "--fail", "-m", "90", "-A", "Mozilla/5.0", url], capture_output=True)
+        p = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", "90", "-A", "Mozilla/5.0", url], capture_output=True)
         if p.returncode == 0 and len(p.stdout) > 50: return p.stdout
         time.sleep(3 * (i + 1))
     raise RuntimeError(f"抓取失敗 curl={p.returncode} bytes={len(p.stdout)}")
@@ -258,7 +258,7 @@ SOURCES = {
  "lend":   ("銀行放款（部門別）", "央行", "M", lambda: wide(get(CBC + "EI86M01.csv"), {"合計-原始值": "放款合計", "公營事業-原始值": "公營事業", "民營企業-原始值": "民營企業", "個人等-原始值": "個人"})),
  "m2":     ("貨幣總計數", "央行", "M", lambda: wide(get(CBC + "EF15M01.csv"), {"Ｍ１Ｂ-原始值": "M1B", "Ｍ２-原始值": "M2"})),
  "oil":    ("油品零售牌價", "中油", "W", s_oil),
- "power":  ("每日尖峰負載", "台電", "D", s_power),
+ "power":  ("每日尖峰負載（人工補抓）", "台電", "D", s_power),
  "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),
  "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
  "lfs":    ("人力資源調查", "主計總處", "M", s_lfs),
@@ -282,11 +282,14 @@ def latest(src):
             if r[0] != "series": out[(r[0], r[1])] = float(r[2])
     return out
 
+LOCAL = {"power"}          # 台電不回應 GitHub 的主機。官方檔保留近三年，在其他電腦執行 python fetch.py power 就能補齊
+
 def run(only=None):
     os.makedirs(DB, exist_ok=True)
     sp = f"{DB}/_status.json"; st = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}
     for k, (name, org, fq, fn) in SOURCES.items():
         if only and k not in only: continue
+        if k in LOCAL and os.environ.get("GITHUB_ACTIONS"): print(f"--  {k:8} 不在 GitHub 上抓，沿用 {st.get(k, {}).get('last')}"); continue
         e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY)
         try:
             old, new, cnt = latest(k), [], 0

@@ -503,13 +503,13 @@
   "revised": 0
  },
  "power": {
-  "name": "每日尖峰負載",
+  "name": "每日尖峰負載（人工補抓）",
   "org": "台電",
   "freq": "D",
   "checked": "2026-12-22",
   "changed": "2026-12-22",
-  "ok": false,
-  "error": "RuntimeError: 抓取失敗 curl=28 bytes=0",
+  "ok": true,
+  "error": null,
   "series": 2,
   "last": "2026-12-21",
   "first": "2023-01-01",
