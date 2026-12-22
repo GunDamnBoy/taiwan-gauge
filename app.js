@@ -8,7 +8,7 @@ function line(id,D,keys,cols,n,opt={}){
   const draw=()=>{
     box.replaceChildren();const ms=D.months.slice(-n),ser=keys.map(k=>D.series[k].slice(-n)),W=box.clientWidth,H=opt.h||280,L=30,R=opt.r||46,T=14,B=26;
     const all=ser.flat().concat(opt.ref!=null?[opt.ref]:[]);let lo=Math.floor(Math.min(...all)),hi=Math.ceil(Math.max(...all));if(opt.zero)lo=0;
-    const st=opt.step||(hi-lo>8?2:1);hi=Math.ceil(hi/st)*st;lo=Math.floor(lo/st)*st;
+    const st=opt.step||(hi-lo>8?2:1);if(st<1){lo=opt.zero?0:Math.min(...all);hi=Math.max(...all)}hi=Math.ceil(hi/st)*st;lo=Math.floor(lo/st)*st;
     const x=i=>L+i*(W-L-R)/(ms.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo),g=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':opt.aria});
     (opt.shade||[]).forEach(([a,z])=>{const i=ms.findIndex(m=>m>=a),j=ms.findLastIndex(m=>m<=z);if(i>=0&&j>i)g.append(S('rect',{x:x(i),y:T,width:x(j)-x(i),height:H-T-B,fill:'var(--shade)'}))});
     for(let v=lo;v<=hi;v+=st){g.append(S('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),S('text',{x:L-6,y:y(v)+4,'text-anchor':'end',text:+v.toFixed(4)}))}

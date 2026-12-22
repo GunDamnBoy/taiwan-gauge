@@ -1,9 +1,11 @@
-"""房市：臺北市房價負擔拆解與泡沫檢定。輸出 data/housing.json。內政部全國指數無法自動取得，所以只有臺北市。"""
-import json, os
+"""房市：全國與六都房價、兩季預測、房貸負擔、泡沫檢定，加上臺北市的負擔拆解。輸出 data/housing.json。
+全國與六都指數每季人工讀取，存在 manual/houseidx.csv 與 manual/burden.csv。"""
+import datetime as dt, json, os
 import numpy as np
 from credit import pay
+from fetch import TZ
 from growth import load, pr, yoy
-from page import bars, emit, line, r, table, zm
+from page import bars, due, emit, line, qb, qn, r, table, zm
 
 def adf0(cy, cy2, cyd, cd, cd2, n, a, b):
     """Δy 對常數與 y(-1) 迴歸的 t 值，用累加和一次算出。區間是 a 到 b（不含 a）。"""
@@ -23,41 +25,76 @@ def crit(T, w0, n=2000, seed=7):
         J[k] = dict(g=[float(np.quantile(mx, q)) for q in (.9, .95, .99)], b=[None if np.isnan(x).all() else float(np.nanquantile(x, .95)) for x in Q.T]); json.dump(dict(list(J.items())[-9:]), open(f, "w"))
     return J[k]
 
+def toq(S):
+    """月資料換成季平均。三個月不齊的季不算。"""
+    o = {}
+    for m, v in S.items(): o.setdefault(f"{m[:4]}Q{(int(m[5:7]) - 1) // 3 + 1}", []).append(v)
+    return {q: float(np.mean(v)) for q, v in o.items() if len(v) == 3}
+def qy(S, k=4): return {q: (S[q] / S[qb(q, k)] - 1) * 100 for q in S if S.get(qb(q, k))}
+
+def ahead(Y, D, V, h, start="2018Q1"):
+    """往前 h 季的房價年增率：兩個小模型取平均。模型一用年增率與新增房貸年增率，模型二用年增率與最近一季漲速。
+    回傳預測、模型的樣本外誤差、「維持現狀」的誤差。每次只用當時已經有的資料估計。"""
+    t = [q for q in sorted(Y) if q in V and q in D]; y = {q: Y[qb(q, -h)] for q in t if qb(q, -h) in Y}
+    X = [{q: np.array([1, Y[q], Z[q]]) for q in t} for Z in (V, D)]
+    def fit(ks, q): return float(np.mean([x[q] @ np.linalg.lstsq(np.array([x[k] for k in ks]), np.array([y[k] for k in ks]), rcond=None)[0] for x in X]))
+    e = [(y[q] - fit([k for k in y if qb(k, -h) <= q], q), y[q] - Y[q]) for q in y if q >= start]; rm = lambda a: float(np.sqrt(np.mean(np.square(a))))
+    return fit(list(y), t[-1]), rm([a for a, _ in e]), rm([b for _, b in e]), len(e), t[-1]
+
+AREA = ["全國", "新北市", "臺北市", "桃園市", "臺中市", "臺南市", "高雄市"]
+# 對 2027 年的看法由人填寫，過了 until 就不再顯示
+OPINION = dict(until="2027-07-01", text="我們判斷 2027 年全國房價漲 0% 到 3%，臺北市漲 2% 到 5%，臺中與高雄大致持平。央行 12 月放寬第 2 戶與第 3 戶以上的成數限制，買氣有支撐；但負擔太重，撐不起 2021 到 2024 年那樣的漲勢。")
+
 def main():
-    H, C, NL, W, HL = load("tpehouse"), load("cpi"), load("newloan"), load("wages"), load("loans"); P = H["房價指數｜全市"]; tot = H["標準住宅總價｜全市"]; ms = sorted(P); now = ms[-1]; cp, rent = C["總指數"], C["1.房租"]; rate = NL["購屋貸款-利率"]; nw = W["經常性薪資｜工業及服務業"]
+    # 全國與六都（季）
+    HT = load("housetw"); N = {a: HT[a] for a in AREA}; nq = max(N["全國"]); q1, q4, b0 = qb(nq), qb(nq, 4), "2020Q1"; YQ = {a: qy(N[a]) for a in AREA}; QQ = {a: qy(N[a], 1) for a in AREA}; pkq = {a: max(N[a], key=N[a].get) for a in AREA}; dd = {a: (N[a][nq] / N[a][pkq[a]] - 1) * 100 for a in AREA}
+    BU, PI = ({a: HT[f"{k}｜{a}"] for a in AREA} for k in ("房貸負擔率", "房價所得比")); bq = max(BU["全國"])
+    # 臺北市（月）
+    H, C, NL, W, HL = load("tpehouse"), load("cpi"), load("newloan"), load("wages"), load("loans"); P = H["房價指數｜全市"]; tot = H["標準住宅總價｜全市"]; ms = sorted(P); now = ms[-1]; rent = C["1.房租"]; rate = NL["購屋貸款-利率"]; nw = W["經常性薪資｜工業及服務業"]
     inc = {m: 12 * np.mean([nw[pr(m, j)] for j in range(12)]) for m in ms if all(pr(m, j) in nw for j in range(12))}; ok = [m for m in ms if m in inc and m in rate]; e = ok[-1]
-    pir = {m: tot[m] * 1e4 / inc[m] for m in ok}; bur = {m: pay(tot[m] * 1e4 * .75, rate[m]) * 12 / inc[m] * 100 for m in ok}      # 貸款七成五、三十年
+    bur = {m: pay(tot[m] * 1e4 * .75, rate[m]) * 12 / inc[m] * 100 for m in ok}      # 貸款七成五、三十年
     def split(a, b):
         """負擔變化拆成房價、利率、所得三塊（對數差，最後換算成百分點）。"""
         k = lambda m: pay(1, rate[m]); L = np.log([tot[b] / tot[a], k(b) / k(a), inc[a] / inc[b]]); return L / L.sum() * (bur[b] - bur[a])
-    a0 = "2020-01"; s1, s2 = split(a0, e), split("2013-08", e); Yp, Yr = yoy(P), yoy(rent); real = {m: P[m] / cp[m] for m in ms if m in cp}; pr_ = {m: P[m] / rent[m] for m in ms if m in rent}; base = ms[0]
-    Z = {}
-    for k, S in (("房價÷租金", pr_), ("扣掉通膨的房價", real), ("房價÷薪資", pir)):
-        q = sorted(S); y = np.log([S[m] for m in q]); T = len(y); w0 = int(T * (.01 + 1.8 / T ** .5)); b = gsadf(y[None], w0)[0]; cv = crit(T, w0); Z[k] = (q, b, cv, float(np.nanmax(b)))
-    q, b, cv, g = Z["房價÷租金"]; cur = b[-1] > cv["b"][-1]; ep = [m for m, x, c in zip(q, b, cv["b"]) if x == x and c is not None and x > c and Yp.get(m, 0) > 0]; sp = []
-    for m in ep:
-        if sp and pr(m, 2) <= sp[-1][1]: sp[-1][1] = m
-        else: sp.append([m, m])
-    sp = [x for x in sp if pr(x[1], 3) >= x[0]]
-    J = load("jcic"); new = {m: sum(J[k][m] for k in J if k.startswith("新增房貸金額｜")) for m in J["房貸餘額"]}; jm = max(new); n12 = lambda m: sum(new[pr(m, j)] for j in range(12)); ny = (n12(jm) / n12(pr(jm)) - 1) * 100; bl = HL["建築貸款-年增率"]; bm = max(bl); hl = HL["消費者貸款-購置住宅貸款-年增率"]
-    m6 = (P[now] / P[pr(now, 6)] - 1) * 200; pk = max(pir, key=pir.get); up1 = pay(tot[e] * 1e4 * .75, rate[e] + .25) / pay(tot[e] * 1e4 * .75, rate[e]) - 1; need = 1 - bur[a0] / bur[e]
-    heat = "回溫" if Yp[now] > 2 and m6 > Yp[now] else "上漲" if Yp[now] > 1 else "持平" if Yp[now] > -1 else "下跌"; name3 = ("房價", "利率", "所得"); top = name3[int(np.argmax(s1[:2]))]
-    h1 = f"臺北市房價{heat}，" + ("泡沫檢定亮燈" if cur else "但沒有泡沫訊號" if heat in ("回溫", "上漲") else "沒有泡沫訊號")
-    ld = f"{zm(now)}臺北市房價年增 {Yp[now]:.1f}%，標準住宅總價 {tot[now]:.0f} 萬元。用一份平均薪資買，房貸月付額是薪資的 {bur[e] / 100:.1f} 倍。"
-    view = [["走勢", f"房價年增 {Yp[now]:.1f}%，最近六個月換算年率是 {m6:.1f}%。央行 12 月放寬第 2 戶與第 3 戶以上的成數限制，買氣有支撐。但新增房貸近一年{'減少' if ny < 0 else '增加'} {abs(ny):.0f}%，建築貸款年增 {bl[bm]:.1f}%。我們判斷 2027 年臺北市房價漲 2% 到 5%，不會重演 2021 到 2024 年的漲勢。"],
-            ["負擔", f"2020 年 1 月以來，負擔增加 {bur[e] - bur[a0]:.0f} 個百分點：房價推高 {s1[0]:.0f}，利率推高 {s1[1]:.0f}，薪資成長拉低 {abs(s1[2]):.0f}。最大的原因是{top}。要回到 2020 年的負擔，房價要跌 {need * 100:.0f}%，或薪資漲 {(1 / (1 - need) - 1) * 100:.0f}%。"],
-            ["泡沫", (f"檢定顯示房價相對租金正在爆炸性上漲。" if cur else f"檢定沒有發現爆炸性上漲。房價÷租金的統計量是 {b[-1]:.2f}，要超過 {cv['b'][-1]:.2f} 才算。") + (f"漲勢中亮燈的時段是{'、'.join(zm(x) + '到' + zm(y) for x, y in sp)}，之後房價都降溫。" if sp else "樣本期間漲勢中沒有亮過燈。") + "沒有泡沫不等於便宜，負擔仍在高檔。"],
-            ["改變看法的條件", f"房價年增率超過 8%，或利率再升 0.25 個百分點以上。利率每升 0.25 個百分點，月付額多 {up1 * 100:.1f}%。"]]
-    yy = [m for m in ms if m in Yp]; T = [("全市", "全市"), ("公寓", "全市公寓"), ("大樓", "全市大樓"), ("小宅", "全市小宅")]
-    blocks = [line("臺北市房價年增率", "臺北市地政局的住宅價格指數。對照組是 CPI 房租。", yy, dict(rent=[Yr.get(m) for m in yy], hp=[Yp[m] for m in yy]), dict(rent="CPI 房租", hp="房價"), len(yy), ref=0, d=1, step=5),
-              line("房貸月付額是薪資的幾成", "標準住宅、貸款七成五、30 年攤還，除以一份平均經常性薪資。", ok, dict(bur=[bur[m] for m in ok]), dict(bur="月付額占薪資"), len(ok), d=0, step=20, after=f"標準住宅約 {tot[e] / H['標準住宅單價｜全市'][e]:.0f} 坪。雙薪家庭要除以二，仍有 {bur[e] / 2:.0f}%。最高點是 {zm(max(bur, key=bur.get))}的 {max(bur.values()):.0f}%。"),
-              bars("負擔為什麼變重", f"{zm(a0)}到{zm(e)}，月付額占薪資增加 {bur[e] - bur[a0]:.0f} 個百分點的組成。", [["房價上漲", s1[0]], ["利率上升", s1[1]], ["薪資成長", s1[2]]], unit="", d=0, div=True, after=f"拉長到 2013 年 8 月以來：房價 {s2[0]:+.0f}，利率 {s2[1]:+.0f}，薪資 {s2[2]:+.0f}，合計 {bur[e] - bur['2013-08']:+.0f}。"),
-              line("泡沫檢定：房價÷租金", "GSADF 檢定，達拉斯聯準銀行用同一套方法監看各國房市。統計量高於臨界值代表爆炸性上漲。", [m for m, x in zip(q, b) if x == x], dict(cv=[c for x, c in zip(b, cv["b"]) if x == x], bs=[x for x in b if x == x]), dict(cv="95% 臨界值", bs="統計量"), sum(x == x for x in b), unit="", d=2, after=f"臨界值用 2,000 組隨機漫步模擬。整段樣本的最大統計量是 {g:.2f}，95% 門檻是 {cv['g'][1]:.2f}，{'拒絕' if g > cv['g'][1] else '不能拒絕'}沒有泡沫的假設。"),
-              table("三種比法", "比較基準不同，結論可能不同。", ["比法", "統計量", "門檻", "判定"], [[k, f"{v[1][-1]:.2f}", f"{v[2]['b'][-1]:.2f}", "亮燈" if v[1][-1] > v[2]["b"][-1] else "沒有訊號"] for k, v in Z.items()], (1, 2)),
-              table("各類住宅", f"{zm(now)}。", ["類型", "標準總價", "單價", "年增", "2020 年以來"], [[a, f"{H['標準住宅總價｜' + k][now]:,.0f} 萬", f"{H['標準住宅單價｜' + k][now]:.1f} 萬／坪", f"{yoy(H['房價指數｜' + k])[now]:+.1f}%", f"{(H['房價指數｜' + k][now] / H['房價指數｜' + k][a0] - 1) * 100:+.0f}%"] for a, k in T], (1, 2, 3, 4))]
-    note = ["只涵蓋臺北市。內政部的全國與六都指數不開放程式存取，所以沒有納入。中南部的漲幅與負擔和臺北不同。", "指數從 2012 年 8 月開始，只有一個完整的房市循環。泡沫檢定需要長樣本，結果只能當參考。", "實價登錄要一到兩個月才齊，最新幾個月會被修正。"]
-    emit("housing", now, h1, ld, [["房價年增", f"{Yp[now]:+.1f}%", f"六個月年率 {m6:+.1f}%"], ["標準總價", f"{tot[now]:,.0f}", "萬元"], ["月付額占薪資", f"{bur[e]:.0f}%", f"2020 年初 {bur[a0]:.0f}%"], ["泡沫檢定", "亮燈" if cur else "無訊號", f"{b[-1]:.2f}，門檻 {cv['b'][-1]:.2f}"]], view, blocks, note, ["tpehouse", "newloan", "wages", "cpi", "jcic", "loans"],
-         hp=r(Yp[now], 1), burden=r(bur[e], 0), bubble=bool(cur), spark=dict(months=yy[-61:], hp=[r(Yp[m]) for m in yy[-61:]]))
-    print("ep", ep, "pir", pir[e], pir[a0], pk, {k: (round(v[3], 2), v[2]["g"]) for k, v in Z.items()})
+    a0 = "2020-01"; s1, s2 = split(a0, e), split("2013-08", e); Yp = yoy(P)
+    # 新增房貸與兩季預測
+    J = load("jcic"); new = {m: sum(J[k][m] for k in J if k.startswith("新增房貸金額｜")) for m in J["房貸餘額"]}; V = qy(toq(new)); vq = max(V); bl = HL["建築貸款-年增率"]; bm = max(bl); Yn = YQ["全國"]; D1 = {q: v * 4 for q, v in QQ["全國"].items()}
+    F = {h: ahead(Yn, D1, V, h) for h in (1, 2)}; f2 = F[2]; oq = F[2][4]; fq = qb(oq, -2); w8 = 1.28 * f2[1]
+    co = {h: float(np.corrcoef([V[q] for q in V if qb(q, -h) in Yn], [Yn[qb(q, -h)] for q in V if qb(q, -h) in Yn])[0, 1]) for h in range(0, 5)}; hb = max(co, key=co.get)
+    # 泡沫檢定：房價÷租金，全國與六都用同一把尺
+    rq = toq(rent); T = len(N["全國"]); w0 = int(T * (.01 + 1.8 / T ** .5)); cv = crit(T, w0); BS = {a: gsadf(np.log([N[a][q] / rq[q] for q in sorted(N[a])])[None], w0)[0] for a in AREA}; qs = sorted(N["全國"]); on = {a: bool(BS[a][-1] > cv["b"][-1] and YQ[a][nq] > 0) for a in AREA}; nb = [a for a in AREA if on[a]]; fall = [a for a in AREA if BS[a][-1] > cv["b"][-1] and not on[a]]; b = BS["全國"]
+    sp = []
+    for q, x, c in zip(qs, b, cv["b"]):
+        if x == x and c is not None and x > c and Yn.get(q, 0) > 0:
+            if sp and qb(q, 2) <= sp[-1][1]: sp[-1][1] = q
+            else: sp.append([q, q])
+    sp = [x for x in sp if x[0] != x[1]]
+    up = [a for a in AREA[1:] if YQ[a][nq] > 0]; worst = min(AREA[1:], key=lambda a: YQ[a][nq]); deep = min(AREA[1:], key=lambda a: dd[a]); hi50 = [a for a in AREA[1:] if BU[a][bq] >= 50]; up1 = pay(1, rate[e] + .25) / pay(1, rate[e]) - 1
+    a_ = "全國房價跌幅收斂" if Yn[q1] < Yn[nq] < 0 else "全國房價跌幅擴大" if Yn[nq] < 0 else "全國房價重回上漲" if Yn[q4] < 0 else "全國房價上漲加快" if Yn[nq] > Yn[q1] else "全國房價漲勢放慢"
+    h1 = a_ + ("，只有" + up[0].replace("市", "") + "比去年高" if len(up) == 1 else f"，六都全部下跌" if not up else f"，六都有 {len(up)} 個上漲")
+    ld = f"{qn(nq)}全國住宅價格年減 {abs(Yn[nq]):.1f}%" if Yn[nq] < 0 else f"{qn(nq)}全國住宅價格年增 {Yn[nq]:.1f}%"
+    ld += f"，比上一季{'漲' if QQ['全國'][nq] > 0 else '跌'} {abs(QQ['全國'][nq]):.1f}%，離高點 {dd['全國']:.1f}%。{worst}{'跌' if YQ[worst][nq] < 0 else '漲幅'}{'最多，年減' if YQ[worst][nq] < 0 else '最小，年增'} {abs(YQ[worst][nq]):.1f}%。全國房貸負擔率是 {BU['全國'][bq]:.0f}%。"
+    op = OPINION["text"] if dt.datetime.now(TZ).strftime("%Y-%m-%d") < OPINION["until"] else ""
+    view = [["走勢", f"全國指數的高點在{qn(pkq['全國'])}，到{qn(nq)}累計變動 {dd['全國']:.1f}%。{deep}修正最深，離高點 {dd[deep]:.1f}%；臺北市只差 {abs(dd['臺北市']):.1f}%。臺北市地政局的月指數更新，{zm(now)}年增已到 {Yp[now]:.1f}%，半年前是 {Yp[pr(now, 6)]:.1f}%。"],
+            ["展望", f"{qn(fq)}的官方數字還沒公布。模型估計全國房價年增率是 {f2[0]:.1f}%，八成區間 {f2[0] - w8:+.1f}% 到 {f2[0] + w8:+.1f}%。{qn(vq)}新增房貸年增 {V[vq]:+.1f}%，一年前是 {V[qb(vq, 4)]:+.1f}%，{'資金已經不再抽離' if V[vq] > -5 and V[qb(vq, 4)] < -15 else '資金還在收縮' if V[vq] < -5 else '資金面支持房價'}。" + op],
+            ["負擔", f"{'、'.join(hi50)}的房貸負擔率超過五成，臺北市是 {BU['臺北市'][bq]:.0f}%。全國比去年同季{'低' if BU['全國'][bq] < BU['全國'][qb(bq, 4)] else '高'} {abs(BU['全國'][bq] - BU['全國'][qb(bq, 4)]):.2f} 個百分點，但比上一季{'高' if BU['全國'][bq] > BU['全國'][qb(bq)] else '低'} {abs(BU['全國'][bq] - BU['全國'][qb(bq)]):.2f}。" + ("房價一止跌，負擔就停止改善。" if BU['全國'][bq] > BU['全國'][qb(bq)] and QQ['全國'][nq] > 0 else "")],
+            ["泡沫", (f"{'、'.join(nb)}亮燈，房價相對租金正在爆炸性上漲。" if nb else "全國與六都都沒有亮燈。") + (f"{'、'.join(fall)}的統計量高於門檻，但房價在下跌，所以不算。" if fall else "") + (f"全國上一次亮燈是{qn(sp[-1][0])}到{qn(sp[-1][1])}，房價隨後從高點回落 {abs(min(N['全國'][q] for q in qs if q >= pkq['全國']) / N['全國'][pkq['全國']] - 1) * 100:.1f}%。" if sp else "") + "沒有泡沫訊號不等於便宜。"],
+            ["改變看法的條件", f"新增房貸連續兩季年減超過 10%，全國房價會再跌。全國單季漲幅連續兩季超過 2%，央行可能重新收緊。目前是 {V[vq]:+.1f}% 與 {QQ['全國'][nq]:+.1f}%。"]]
+    yq = [q for q in qs if q in Yn]; Ty = [("全市", "全市"), ("公寓", "全市公寓"), ("大樓", "全市大樓"), ("小宅", "全市小宅")]; vk = [q for q in sorted(V) if q in Yn]
+    pc = lambda x, d=1: f"{x:+.{d}f}%"
+    blocks = [line("房價年增率", "內政部住宅價格指數，每季公布。", yq, dict(tpe=[YQ["臺北市"][q] for q in yq], tch=[YQ["臺中市"][q] for q in yq], tw=[Yn[q] for q in yq]), dict(tpe="臺北市", tch="臺中市", tw="全國"), len(yq), cols=["s0", "s2", "s1"], ref=0, d=1, step=5),
+              table("全國與六都", f"{qn(nq)}。離高點用各地自己的最高一季計算。", ["地區", "季增", "年增", "離高點", "2020 起"], [[a, pc(QQ[a][nq]), pc(YQ[a][nq]), pc(dd[a]), pc((N[a][nq] / N[a][b0] - 1) * 100, 0)] for a in AREA], (1, 2, 3, 4), after=f"泡沫檢定用房價÷租金，統計量超過 {cv['b'][-1]:.2f} 而且房價在上漲才亮燈。目前" + "、".join(f"{a} {BS[a][-1]:.2f}" for a in AREA) + "。"),
+              table("房價年增率預測", "官方資料落後約半年，所以這是補上還沒公布的季度。兩個小模型取平均：一個用新增房貸，一個用最近一季漲速。", ["季度", "預測", "八成區間", "誤差", "不預測"], [[qb(oq, -h), pc(F[h][0]), f"{F[h][0] - 1.28 * F[h][1]:+.1f}～{F[h][0] + 1.28 * F[h][1]:+.1f}", f"{F[h][1]:.1f}", f"{F[h][2]:.1f}"] for h in F], (1, 2, 3, 4), after=f"誤差是 2018 年起逐季重估的樣本外均方根誤差，單位是百分點，各有 {F[1][3]} 與 {F[2][3]} 次預測。「不預測」是假設年增率維持現狀。新增房貸年增率領先全國房價約 {hb} 季，相關係數 {co[hb]:.2f}。樣本只有一個完整循環，區間可能偏窄。"),
+              line("新增房貸年增率", "聯徵中心，全體銀行每季新增房貸金額。在我們測過的指標中，它領先全國房價最明顯。", vk, dict(v=[V[q] for q in vk]), dict(v="新增房貸"), len(vk), ref=0, d=1, step=20, after=f"建築貸款{zm(bm)}年增 {bl[bm]:.1f}%，建商還沒有擴大推案。" if bl[bm] < 3 else f"建築貸款{zm(bm)}年增 {bl[bm]:.1f}%。"),
+              table("房貸負擔率", f"內政部，{qn(bq)}。中位數住宅、貸款七成、20 年攤還，月付額占家戶可支配所得的比率。", ["地區", "負擔率", "比上季", "比去年", "房價所得比"], [[a, f"{BU[a][bq]:.1f}%", f"{BU[a][bq] - BU[a][qb(bq)]:+.1f}", f"{BU[a][bq] - BU[a][qb(bq, 4)]:+.1f}", f"{PI[a][bq]:.1f} 倍"] for a in AREA], (1, 2, 3, 4)),
+              line("泡沫檢定：全國房價÷租金", "GSADF 檢定，達拉斯聯準銀行用同一套方法監看各國房市。統計量高於臨界值代表爆炸性上漲。", [q for q, x in zip(qs, b) if x == x], dict(cv=[c for x, c in zip(b, cv["b"]) if x == x], bs=[x for x in b if x == x]), dict(cv="95% 臨界值", bs="統計量"), sum(x == x for x in b), unit="", d=2, after=f"臨界值用 2,000 組隨機漫步模擬。整段樣本的最大統計量是 {np.nanmax(b):.2f}，95% 門檻是 {cv['g'][1]:.2f}，{'拒絕' if np.nanmax(b) > cv['g'][1] else '不能拒絕'}沒有泡沫的假設。" + (f"亮燈的時段是{'、'.join(qn(x) + '到' + qn(y) for x, y in sp)}。" if sp else "")),
+              line("臺北市：房貸月付額是薪資的幾成", "標準住宅、貸款七成五、30 年攤還，除以一份平均經常性薪資。", ok, dict(bur=[bur[m] for m in ok]), dict(bur="月付額占薪資"), len(ok), d=0, step=20, after=f"算法和內政部不同：這裡除以一份薪資，內政部除以全家所得。雙薪家庭要除以二，仍有 {bur[e] / 2:.0f}%。最高點是 {zm(max(bur, key=bur.get))}的 {max(bur.values()):.0f}%。"),
+              bars("臺北市負擔為什麼變重", f"{zm(a0)}到{zm(e)}，月付額占薪資增加 {bur[e] - bur[a0]:.0f} 個百分點的組成。", [["房價上漲", s1[0]], ["利率上升", s1[1]], ["薪資成長", s1[2]]], unit="", d=0, div=True, after=f"拉長到 2013 年 8 月以來：房價 {s2[0]:+.0f}，利率 {s2[1]:+.0f}，薪資 {s2[2]:+.0f}，合計 {bur[e] - bur['2013-08']:+.0f}。利率每升 0.25 個百分點，月付額多 {up1 * 100:.1f}%。"),
+              table("臺北市各類住宅", f"臺北市地政局，{zm(now)}。", ["類型", "標準總價", "每坪", "年增", "2020 起"], [[a, f"{H['標準住宅總價｜' + k][now]:,.0f} 萬", f"{H['標準住宅單價｜' + k][now]:.1f} 萬", f"{yoy(H['房價指數｜' + k])[now]:+.1f}%", f"{(H['房價指數｜' + k][now] / H['房價指數｜' + k][a0] - 1) * 100:+.0f}%"] for a, k in Ty], (1, 2, 3, 4))]
+    late = due(nq, 215)
+    note = [f"全國與六都的資料來自內政部。該網站不開放程式存取，由人每季讀一次，目前到{qn(nq)}。" + late, "內政部資料比臺北市地政局慢一到兩季。兩者的算法不同，臺北市的年增率會有差距。", "全國與六都的租金都用 CPI 房租，沒有各縣市的租金。", "指數從 2012 年開始，只有一個完整的房市循環，預測與泡沫檢定都只能當參考。", "實價登錄要一到兩個月才齊，最新數字會被修正。"]
+    emit("housing", nq, h1, ld, [["全國房價年增", pc(Yn[nq]), f"上一季 {Yn[q1]:+.1f}%"], ["離高點", pc(dd["全國"]), f"高點 {pkq['全國']}"], ["房貸負擔率", f"{BU['全國'][bq]:.1f}%", f"臺北市 {BU['臺北市'][bq]:.1f}%"], [f"{fq[:4]} 第 {fq[-1]} 季估計", f"{f2[0]:.1f}%", f"八成區間 ±{w8:.1f}"]], view, blocks, note, ["housetw", "tpehouse", "jcic", "newloan", "wages", "cpi", "loans"],
+         hp=r(Yn[nq], 1), tpe=r(Yp[now], 1), burden=r(BU["全國"][bq], 1), bubble=bool(nb), fc=[r(f2[0], 1), r(w8, 1)], spark=dict(months=yq, hp=[r(Yn[q]) for q in yq]))
+    print("BSADF", {a: round(float(BS[a][-1]), 2) for a in AREA}, "cv", cv["b"][-1], "亮燈", sp, "F", F, "領先", co)
 
 if __name__ == "__main__": main()

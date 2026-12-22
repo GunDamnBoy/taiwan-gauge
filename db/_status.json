@@ -734,5 +734,47 @@
   "first": "1997-02",
   "added": 0,
   "revised": 0
+ },
+ "housetw": {
+  "name": "全國與六都住宅價格、房貸負擔率（每季人工讀取）",
+  "org": "內政部",
+  "freq": "Q",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 21,
+  "last": "2026Q2",
+  "first": "2012Q3",
+  "added": 434,
+  "revised": 0
+ },
+ "cardfsc": {
+  "name": "信用卡逾期比率（每月人工讀取）",
+  "org": "金管會",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 5,
+  "last": "2026-10",
+  "first": "2024-05",
+  "added": 150,
+  "revised": 0
+ },
+ "cbccard": {
+  "name": "信用卡簽帳與循環信用餘額",
+  "org": "央行",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 3,
+  "last": "2026-09",
+  "first": "1991-12",
+  "added": 1088,
+  "revised": 0
  }
 }

@@ -3,7 +3,7 @@ import datetime as dt, json, math, re
 from fetch import DB, TZ
 
 r = lambda x, n=2: None if x is None or x != x or math.isinf(x) else round(float(x), n)
-mn = lambda t: re.sub(r"(?<![\d\w%–-])-(?=\d)", "−", t)
+mn = lambda t: re.sub(r"(?<=[\u4e00-\u9fff])(?=\d)", " ", re.sub(r"(?<![\d\w%–-])-(?=\d)", "−", t))
 ym = lambda m: m.replace("-", "/")
 zm = lambda m: f"{m[:4]} 年 {int(m[5:7])} 月"
 qn = lambda q: f"{q[:4]} 年第 {q[-1]} 季"
@@ -16,6 +16,11 @@ def line(h, sub, ms, series, names, n=121, seg=None, cols=None, after=None, lege
 def bars(h, sub, rows, unit="%", d=1, after=None, div=False): return dict(t="zb" if div else "bars", h=h, sub=sub, rows=[[a, r(v, 3), *x] for a, v, *x in rows], unit=unit, d=d, after=after)
 def table(h, sub, head, rows, num=(), after=None): return dict(t="table", h=h, sub=sub, head=head, rows=rows, num=list(num), after=after)
 def text(h, ps): return dict(t="text", h=h, ps=ps)
+
+def due(p, days):
+    """人工讀取的資料：p 是最新一期，超過 days 天沒有新的一期就回傳提醒文字。"""
+    y, m = int(p[:4]), int(p[-1]) * 3 if "Q" in p else int(p[5:7]); end = dt.date(y + m // 12, m % 12 + 1, 1) - dt.timedelta(1)
+    return "新一期應已公布，這裡還沒更新。" if (dt.datetime.now(TZ).date() - end).days > days else ""
 
 def clean(x):
     if isinstance(x, str): return mn(x)

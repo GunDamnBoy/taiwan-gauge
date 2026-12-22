@@ -157,7 +157,22 @@ def s_vacancy():
             p = f"{blk[:4]}-{blk[4:6]}"
             for m in re.finditer(r"<([^/>_]+)_[^>]*>([\d.]+)<", blk): yield f"{t}｜{m[1]}", p, num(m[2])
 
+def manual(f, key=None):
+    """網站不開放程式存取的資料：由人讀取後存在 manual/，第一行是來源與讀取日。key 是列名欄。"""
+    R = [r for r in csv.reader(open(f"manual/{f}.csv", encoding="utf-8")) if r and not r[0].startswith("#")]; h = R[0]
+    for r in R[1:]:
+        for i, n in enumerate(h):
+            if i > (0 if key is None else 1): yield n if key is None else f"{n}｜{r[1]}", r[0], num(r[i])
+def s_housetw():
+    yield from manual("houseidx"); yield from manual("burden", "area")
+def s_cbccard():
+    """央行：信用卡業務統計，單位百萬元。"""
+    yield from wide(get(CBC + "EG02M01.csv"), {"簽帳金額-合計-原始值": "簽帳金額", "循環信用餘額-原始值": "循環信用餘額", "預借現金金額-合計-原始值": "預借現金金額"})
+
 MORE = {
+ "housetw": ("全國與六都住宅價格、房貸負擔率（每季人工讀取）", "內政部", "Q", s_housetw),
+ "cardfsc": ("信用卡逾期比率（每月人工讀取）", "金管會", "M", lambda: manual("cardfsc")),
+ "cbccard": ("信用卡簽帳與循環信用餘額", "央行", "M", s_cbccard),
  "vacancy": ("職缺數與職缺率", "主計總處", "S", s_vacancy),
  "jcic":    ("信用卡循環信用與房貸", "聯徵中心", "M", s_jcic),
  "tpehouse":("臺北市房價與租金指數", "臺北市地政局", "M", s_tpehouse),
