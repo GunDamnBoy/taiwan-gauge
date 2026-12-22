@@ -163,7 +163,7 @@ def run(only=None):
             old, new, cnt = latest(k), [], 0
             for s, p, v in fn():
                 if p is None or v is None: continue
-                cnt += 1
+                cnt += 1; v = float(f"{v:.15g}")   # 存檔與比對用同一精度，否則會誤判成官方修正
                 if old.get((s, p)) != v: new.append((s, p, v, (s, p) in old)); old[(s, p)] = v
             if not cnt: raise RuntimeError("解析不到任何資料")
             f = f"{DB}/{k}.csv"; first = not os.path.exists(f)
@@ -171,7 +171,7 @@ def run(only=None):
                 with open(f, "a", encoding="utf-8", newline="") as h:
                     w = csv.writer(h, lineterminator="\n")
                     if first: w.writerow(["series", "period", "value", "seen"])
-                    for s, p, v, _ in new: w.writerow([s, p, f"{v:.10g}", TODAY])
+                    for s, p, v, _ in new: w.writerow([s, p, f"{v:.15g}", TODAY])
                 e["changed"] = TODAY
             e.update(ok=True, error=None, series=len({s for s, _ in old}), last=max(p for _, p in old), first=min(p for _, p in old),
                      added=sum(not x[3] for x in new), revised=sum(x[3] for x in new))
