@@ -1,0 +1,185 @@
+"""台灣景氣儀表：抓取官方公開資料，寫進只增不改的版本庫。
+
+db/<來源>.csv 四欄：series, period, value, seen
+  - 新的期別，或舊期別的數字被官方修正，都會多一列；舊列永遠保留。
+  - 最新值 = 同一個 series＋period 的最後一列。seen 是第一次看到這個數字的日期。
+每個來源各自獨立，一個失敗不影響其他來源。結果寫在 db/_status.json。
+"""
+import csv, io, json, os, re, subprocess, sys, time, zipfile, datetime as dt
+
+TZ = dt.timezone(dt.timedelta(hours=8))
+TODAY = dt.datetime.now(TZ).strftime("%Y-%m-%d")
+DB = "db"
+
+def get(url, tries=3):
+    for i in range(tries):
+        p = subprocess.run(["curl", "-sL", "--fail", "-m", "90", "-A", "Mozilla/5.0", url], capture_output=True)
+        if p.returncode == 0 and len(p.stdout) > 50: return p.stdout
+        time.sleep(3 * (i + 1))
+    raise RuntimeError(f"抓取失敗 curl={p.returncode} bytes={len(p.stdout)}")
+
+def dec(b):
+    for e in ("utf-8-sig", "cp950"):
+        try: return b.decode(e)
+        except UnicodeDecodeError: pass
+    return b.decode("utf-8", "replace")
+
+def num(x):
+    s = re.sub(r"[,\s%ⓅⓇ]", "", str(x))
+    try: return float(s)
+    except ValueError: return None
+
+def period(s, roc=False):
+    s = re.sub(r"[ⓅⓇ\s\"]", "", str(s))
+    if roc:                                   # 民國 11511 → 2026-11
+        m = re.fullmatch(r"(\d{2,3})(\d{2})", s); return f"{int(m[1])+1911}-{m[2]}" if m else None
+    for pat, f in ((r"(\d{4})[M\-/]?(\d{2})", "{0}-{1}"), (r"(\d{4})(\d{2})(\d{2})", "{0}-{1}-{2}"), (r"(\d{4})Q(\d)", "{0}Q{1}")):
+        m = re.fullmatch(pat, s)
+        if m: return f.format(*m.groups())
+    return None
+
+def rows_csv(b): return [r for r in csv.reader(io.StringIO(dec(b))) if r]
+
+def wide(b, cols=None, roc=False, since=None):
+    """第一欄是日期、其餘每欄一個序列。cols={欄名片段: 序列名}，None 代表全收。"""
+    R = rows_csv(b); h = [x.strip() for x in R[0]]
+    idx = [(i, n) for i, n in enumerate(h) if i] if cols is None else \
+          [(next(i for i, n in enumerate(h) if i and k in n), v) for k, v in cols.items()]
+    for r in R[1:]:
+        p = period(r[0], roc)
+        if not p or (since and p < since): continue
+        for i, n in idx:
+            v = num(r[i]) if i < len(r) else None
+            if v is not None: yield n, p, v
+
+def dg_xml(b, keep=None, types=("原始值",)):
+    """主計總處 XML：Item／TIME_PERIOD／TYPE／Item_VALUE。"""
+    t = b.decode("utf-8-sig", "replace")
+    for m in re.finditer(r"<Item>([^<]*)</Item><TIME_PERIOD>([^<]*)</TIME_PERIOD><FREQ>\w</FREQ><TYPE>([^<]*)</TYPE>\s*<Item_VALUE>([^<]*)</Item_VALUE>", t):
+        n = re.sub(r"\(指數基期.*?\)", "", m[1])
+        if m[3] not in types or (keep and not keep(n)): continue
+        p, v = period(m[2]), num(m[4])
+        if p and v is not None: yield n + ("｜年增率" if "年增" in m[3] else ""), p, v
+
+def moea(b, keep):
+    """經濟部長表：統計項目, 行業代碼, 行業別, 民國年月, 值"""
+    for r in rows_csv(b)[1:]:
+        if keep(r):
+            p, v = period(r[3], True), num(r[4])
+            if p and v is not None: yield f"{r[1].strip()} {r[2].strip()}", p, v
+
+DGT = {}
+def catalog():
+    """從政府資料開放平臺查下載網址（官方換檔名時不用改程式）。"""
+    if not DGT:
+        csv.field_size_limit(10**9)
+        for r in csv.DictReader(io.StringIO(dec(get("https://data.gov.tw/datasets/export/csv")))):
+            DGT[r["資料集識別碼"]] = [u for u in re.split(r";(?=http)", r["資料下載網址"]) if u]
+    return DGT
+
+CBC = "https://www.cbc.gov.tw/public/data/OpenData/%E7%B6%93%E7%A0%94%E8%99%95/"
+MOEA = "https://service.moea.gov.tw/EE520/opendata/"
+
+def dg_urls():
+    return {r[3]: r[4] for r in rows_csv(get(catalog()["44211"][0]))[1:]}
+
+def s_ndc():
+    z = zipfile.ZipFile(io.BytesIO(get(catalog()["6099"][0]))); seen = set()
+    for n in z.namelist():
+        t = z.read(n)
+        if len(t) < 5000: continue
+        for s, p, v in wide(t):
+            if (s, p) not in seen: seen.add((s, p)); yield s, p, v
+
+def s_claims():
+    """就業保險初次核付件數：每月一檔，2009-01 起。只補版本庫裡沒有的月份與最近三個月。"""
+    have = {p for (_, p) in latest("claims")}
+    y, m = 2009, 1; now = dt.datetime.now(TZ)
+    todo = []
+    while (y, m) < (now.year, now.month):
+        todo.append((y, m)); m += 1
+        if m > 12: y, m = y + 1, 1
+    todo = [t for t in todo if f"{t[0]}-{t[1]:02d}" not in have or t in todo[-4:]]
+    got = 0
+    for y, m in todo:
+        u = f"https://events.bli.gov.tw/report/attachment_file/report/month/{y-1911:03d}{m:02d}/a5130.csv"
+        try: R = rows_csv(get(u, 1))
+        except RuntimeError: continue
+        for r in R:
+            c = [re.sub(r"\s", "", x) for x in r]      # 舊檔的「總　　計」夾全形空白
+            if "總計" in c[:3]:
+                n = [num(x) for x in c if num(x) is not None]
+                if len(n) >= 2: yield "初次核付｜合計", f"{y}-{m:02d}", n[0]; yield "初次核付｜失業給付", f"{y}-{m:02d}", n[1]; got += 1; break
+    if not got: raise RuntimeError("最近月份全部抓不到")
+
+def s_wages():
+    base = catalog()["9663"][0].rsplit("/", 1)[0]
+    for f, tag in (("mp05002.xml", "經常性薪資"), ("mp05003.xml", "受僱員工")):
+        t = get(f"{base}/{f}").decode("utf-8", "replace")
+        for blk in re.split(r"<年月別_Year_and_month>", t)[1:]:
+            p = period(blk.split("<")[0])
+            if not p or len(p) != 7: continue
+            for key, name in (("工業及服務業__", "工業及服務業"), ("製造業_", "製造業"), ("服務業_", "服務業")):
+                m = re.search(rf"<{key}[^>]*>([\d,.]+)<", blk)
+                if m: yield f"{tag}｜{name}", p, num(m[1])
+
+SOURCES = {
+ # 代號: (名稱, 機關, 頻率, 取數函式)
+ "ndc":    ("景氣指標及構成項目", "國發會", "M", s_ndc),
+ "pmi":    ("採購經理人指數", "國發會", "M", lambda: wide(get(catalog()["6100"][0]))),
+ "cpi":    ("CPI 分類指數", "主計總處", "M", lambda: dg_xml(get(dg_urls()["消費者物價基本分類指數"]), types=("原始值", "年增率(%)"))),
+ "cpisp":  ("CPI 特殊分類（含核心）", "主計總處", "M", lambda: dg_xml(get(dg_urls()["消費者物價特殊分類指數"]), types=("原始值", "年增率(%)"))),
+ "gdp":    ("國民所得常用資料", "主計總處", "Q", lambda: dg_xml(get(catalog()["6799"][0]), lambda n: "GDP" in n or "成長率" in n)),
+ "wages":  ("薪資與受僱員工", "主計總處", "M", s_wages),
+ "orders": ("外銷訂單", "經濟部", "M", lambda: ((r[0], period(r[1], True), num(r[2])) for r in rows_csv(get(MOEA + "b.csv"))[1:] if num(r[2]) is not None)),
+ "ip":     ("工業生產指數（分業）", "經濟部", "M", lambda: moea(get(MOEA + "d.csv"), lambda r: r[0] == "生產指數" and len(r[1].strip()) <= 2 and num(r[3]) >= 8901)),
+ "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
+ "claims": ("就業保險初次核付", "勞保局", "M", s_claims),
+ "money":  ("貨幣市場利率", "央行", "M", lambda: wide(get(CBC + "EG41M01.csv"))),
+ "bond":   ("資本市場利率", "央行", "M", lambda: wide(get(CBC + "EG43M01.csv"))),
+ "call":   ("隔夜拆款利率（日）", "央行", "D", lambda: wide(get(CBC + "EG37D01.csv"), {"隔夜-加權平均": "隔夜拆款加權平均"}, since="2005-01-01")),
+ "fx":     ("新台幣兌美元收盤", "央行", "D", lambda: wide(get(catalog()["7232"][0]))),
+ "loans":  ("消費者與建築貸款", "央行", "M", lambda: wide(get(CBC + "EF99M01.csv"))),
+ "newloan":("五大銀行新承做放款", "央行", "M", lambda: wide(get(CBC + "EH45M01.csv"))),
+ "reserve":("金融機構準備金", "央行", "M", lambda: wide(get(CBC + "EF72M01.csv"))),
+ "card":   ("信用卡簽帳", "聯卡中心", "M", lambda: ((n, period(r[0]), num(r[i])) for r in rows_csv(get(catalog()["25364"][0]))[1:] for n, i in (("簽帳筆數", 2), ("簽帳金額", 3)))),
+ "port":   ("國際商港貨櫃量", "港務公司", "M", lambda: ((f"貨櫃量｜{r[1].strip()}", period(r[0]), num(r[2])) for r in rows_csv(get(catalog()["8368"][0]))[1:])),
+}
+
+def latest(src):
+    f, out = f"{DB}/{src}.csv", {}
+    if os.path.exists(f):
+        for r in csv.reader(open(f, encoding="utf-8")):
+            if r[0] != "series": out[(r[0], r[1])] = float(r[2])
+    return out
+
+def run(only=None):
+    os.makedirs(DB, exist_ok=True)
+    sp = f"{DB}/_status.json"; st = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}
+    for k, (name, org, fq, fn) in SOURCES.items():
+        if only and k not in only: continue
+        e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY)
+        try:
+            old, new, cnt = latest(k), [], 0
+            for s, p, v in fn():
+                if p is None or v is None: continue
+                cnt += 1
+                if old.get((s, p)) != v: new.append((s, p, v, (s, p) in old)); old[(s, p)] = v
+            if not cnt: raise RuntimeError("解析不到任何資料")
+            f = f"{DB}/{k}.csv"; first = not os.path.exists(f)
+            if new:
+                with open(f, "a", encoding="utf-8", newline="") as h:
+                    w = csv.writer(h, lineterminator="\n")
+                    if first: w.writerow(["series", "period", "value", "seen"])
+                    for s, p, v, _ in new: w.writerow([s, p, f"{v:.10g}", TODAY])
+                e["changed"] = TODAY
+            e.update(ok=True, error=None, series=len({s for s, _ in old}), last=max(p for _, p in old), first=min(p for _, p in old),
+                     added=sum(not x[3] for x in new), revised=sum(x[3] for x in new))
+        except Exception as x:
+            e.update(ok=False, error=f"{type(x).__name__}: {x}"[:160], added=0, revised=0)
+        st[k] = e; print(f"{'OK ' if e['ok'] else 'ERR'} {k:8} {e.get('first')}→{e.get('last')} 序列{e.get('series')} 新增{e['added']} 修正{e['revised']} {e['error'] or ''}", flush=True)
+    json.dump(st, open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    bad = [k for k, e in st.items() if not e.get("ok")]
+    print(f"{len(st)-len(bad)}/{len(st)} 個來源正常" + (f"，失敗：{bad}" if bad else ""))
+
+if __name__ == "__main__": run(set(sys.argv[1:]))

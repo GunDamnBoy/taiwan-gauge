@@ -1,0 +1,5 @@
+raw/
+__pycache__/
+*.pyc
+shot.py
+crawl*.py
