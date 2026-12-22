@@ -1,10 +1,10 @@
 # 台灣景氣儀表（taiwan-gauge）
 
-把美國地區聯準銀行的指標做成台灣版，全部使用政府公開資料。目前上線：總覽、景氣、GDP 預估、就業、金融與預期、通膨、景氣收縮機率、展望風險、政策利率。
+把美國地區聯準銀行的指標做成台灣版，使用政府、研究機構與交易所的公開資料。導覽分七組：總覽；景氣（活動指數、GDP 預估、高頻、循環、展望、全球）；就業（就業狀況、緊俏與生產力）；物價（通膨、物價結構）；金融（金融情勢、政策利率、信用、房市）；預期；圖冊。
 
 | 檔案 | 用途 |
 |---|---|
-| `fetch.py` | 抓 38 個來源，寫進 `db/`。只增不改，官方修正舊數字時會多一列並記下日期 |
+| `fetch.py` | 抓第一批 40 個來源，寫進 `db/`。只增不改，官方修正舊數字時會多一列並記下日期 |
 | `items.py` | 每月抓 CPI 368 個查價項目的權數、指數、變動率（主計總處新聞稿附件） |
 | `cpi_items.py` | 解析查價項目試算表 |
 | `build.py` | 通膨：輸出 `data/inflation.json` |
@@ -16,10 +16,20 @@
 | `outlook.py` | 展望風險：未來四季 GDP 與一年後 CPI 的分配，輸出 `data/outlook.json` |
 | `policy.py` | 政策利率：有效利率、利率規則、下次理監事會的機率，輸出 `data/policy.json` |
 | `cpinow.py` | CPI 即時預測，輸出 `data/cpinow.json`，每日估計存 `db/cpinow.csv` |
+| `fetch2.py` | 第二批 14 個來源，由 `fetch.py` 自動載入。需要 xlrd、pdfplumber |
+| `page.py` | 第二批頁面的共用格式：`line`、`bars`、`table`、`emit`。頁面由 `app.js` 的 `page()` 依區塊清單畫出 |
+| `price.py` | 物價結構：核心趨勢、供需拆解、循環與非循環、動能擴散、上游物價 |
+| `jobs.py` | 職缺與失業、薪資推估、生產力拆解 |
+| `credit.py` | 放款、信用脈衝、房貸、循環信用、調整後金融情勢 |
+| `housing.py` | 臺北市房價、負擔拆解、GSADF 泡沫檢定。臨界值快取在 `db/gsadf.json` |
+| `daily.py` | 混頻景氣指數、因子版 GDP、每週資料檢查 |
+| `world.py` | 全球供應鏈壓力、全球實質活動、中國景氣、PMI 分項 |
+| `mood.py`、`txo.py`、`tone.py` | 消費者信心、選擇權隱含機率、央行與新聞語氣、台灣褐皮書 |
+| `atlas.py` | 三十多個常用指標的圖冊 |
 | `overview.py` | 總覽：合成各主題結論，輸出 `data/index.json`（首頁與 daily-desk 卡片共用） |
-| `index.html`、`growth.html`、`gdp.html`、`labor.html`、`finance.html`、`inflation.html`、`cycle.html`、`outlook.html`、`policy.html` | 九個頁面。共用 `app.css`、`app.js` |
+| `index.html`、`growth.html`、`gdp.html`、`labor.html`、`finance.html`、`inflation.html`、`cycle.html`、`outlook.html`、`policy.html` | 第一批九個頁面，第二批的頁面只是外殼。共用 `app.css`、`app.js` |
 
-本機執行：`python fetch.py && python items.py && python build.py && python growth.py && python labor.py && python gdp.py && python finance.py && python cycle.py && python outlook.py && python policy.py && python overview.py`，再用 `python -m http.server` 開頁面。
+本機執行：`python fetch.py && python items.py`，再依 `.github/workflows/update.yml` 的順序執行各模組，再用 `python -m http.server` 開頁面。
 
 ## 注意
 - `build.py` 的分組 `G` 用 110 年基期的品項編號。主計總處下次改基期時要重新核對。
@@ -39,5 +49,10 @@
 - `db/nowcast.csv` 是真正的即時紀錄，不要重建或刪除。
 - 加新主題：寫一支輸出 `data/<主題>.json` 的程式、一個頁面，再改 `app.js` 的 `NAV` 與 `overview.py` 的 `topics`。
 
-## 接下來的模組
-最初規劃的 10 個模組都已完成。第二批候選見總表「台灣可行性」。
+- 第二批的人工欄位：`jobs.py` 的 `MOL`（勞動部職缺，每季）、`world.py` 的 `SUB`（PMI 分項，每月）、`mood.py` 的 `CATHAY` 與 `BOOK`（國泰調查、褐皮書）。後三個過期會自動隱藏。
+- `price.py` 的 `W` 是 40 個中類的權數，主計總處換基期時要重算。
+- `tone.py` 的詞表改了，要刪掉 `db/cbctext.csv` 重抓，否則新舊口徑混在一起。新聞語氣沒有歷史可以重抓，詞表不要改。
+- 臺北市以外的房價指數、金管會的授信資料不開放程式存取，沒有收錄。
+
+## 進度
+第一批 10 個模組與第二批都已上線。

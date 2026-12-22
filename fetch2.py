@@ -1,0 +1,175 @@
+"""第二批資料來源。每個函式與 fetch.py 相同：產出 (序列, 期別, 數值)。只存數字，不存新聞或決議全文。"""
+import csv, datetime as dt, html, io, json, os, re, subprocess, tempfile, time
+from fetch import CBC, TZ, blocks, catalog, dec, dg_urls, dg_xml, get, latest, num, period, rows_csv, wide
+
+def post(url, data, m=90):
+    p = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", str(m), "-A", "Mozilla/5.0", "-d", data, url], capture_output=True)
+    if p.returncode or len(p.stdout) < 50: raise RuntimeError(f"抓取失敗 curl={p.returncode}")
+    return p.stdout
+
+JC = "https://www.jcic.org.tw/jcweb/en/services/inquiry/public/files/"
+def s_jcic():
+    """聯徵中心：信用卡循環信用與房貸。"""
+    ym = lambda r: f"{r[0]}-{int(r[1]):02d}"; ok = lambda r: len(r) > 2 and r[0].isdigit()
+    for f, n in (("CREDITCARD_6_21.csv", "循環信用戶數占比"), ("CREDITCARD_6_20.csv", "循環信用金額占比"), ("CREDITCARD_6_18.csv", "每戶循環信用金額")):
+        for r in rows_csv(get(JC + f)):
+            if ok(r): yield n, ym(r), num(r[2])
+    A = ["未滿20歲", "20–24 歲", "25–29 歲", "30–39 歲", "40–49 歲", "50–59 歲", "60 歲以上"]
+    for f, n in (("CREDITCARD_6_32.csv", "循環信用戶數占比"), ("CREDITCARD_6_26.csv", "每戶循環信用金額")):
+        for r in rows_csv(get(JC + f)):
+            if ok(r):
+                for a, v in zip(A, r[2:]): yield f"{n}｜{a}", ym(r), num(v)
+    for r in rows_csv(get(JC + "Mortgage_Institution.CSV")):
+        if ok(r) and r[2].startswith("A"): yield "房貸人數", ym(r), num(r[3]); yield "房貸餘額", ym(r), round(num(r[4]) / 1e5, 2); yield "房貸平均利率", ym(r), num(r[5])
+    for r in rows_csv(get(JC + "NewMortgage_Age.CSV")):
+        if ok(r): yield f"新增房貸人數｜{r[2]}", ym(r), num(r[3]); yield f"新增房貸金額｜{r[2]}", ym(r), round(num(r[4]) / 1e5, 2)
+
+def s_tpehouse():
+    """臺北市住宅價格月指數與租金季指數（地政局）。"""
+    roc = lambda s: f"{int(s.split('/')[0]) + 1911}-{s.split('/')[1]}"
+    for r in rows_csv(get("https://data.taipei/api/dataset/ce4ea2c6-6334-44f8-945a-5705492b187d/resource/02c7bb70-2113-4daf-81d3-5c14b9ae26df/download"))[1:]:
+        if len(r) > 9 and re.fullmatch(r"\d+/\d\d", r[1]): yield f"房價指數｜{r[0]}", roc(r[1]), num(r[2]); yield f"標準住宅總價｜{r[0]}", roc(r[1]), num(r[8]); yield f"標準住宅單價｜{r[0]}", roc(r[1]), num(r[9])
+    for r in rows_csv(get(catalog()["171234"][0]))[1:]:
+        m = re.fullmatch(r"(\d+)Q(\d)", r[1]) if len(r) > 2 else None
+        if m: yield f"租金指數｜{r[0]}", f"{int(m[1]) + 1911}Q{m[2]}", num(r[2])
+
+def s_gscpi():
+    import xlrd
+    s = xlrd.open_workbook(file_contents=get("https://www.newyorkfed.org/medialibrary/research/interactives/gscpi/downloads/gscpi_data.xlsx")).sheet_by_name("GSCPI Monthly Data")
+    for i in range(s.nrows):
+        a, b = s.cell_value(i, 0), s.cell_value(i, 1)
+        if isinstance(b, float):
+            try: d = dt.datetime.strptime(a, "%d-%b-%Y") if isinstance(a, str) else xlrd.xldate_as_datetime(a, 0)
+            except ValueError: continue
+            yield "全球供應鏈壓力", d.strftime("%Y-%m"), round(b, 4)
+
+def s_igrea():
+    import openpyxl
+    for r in openpyxl.load_workbook(io.BytesIO(get("https://www.dallasfed.org/-/media/documents/research/igrea/igrea.xlsx")), read_only=True, data_only=True)["Kilian Index"].iter_rows(values_only=True):
+        if len(r) > 1 and isinstance(r[1], (int, float)):
+            d = r[0] if isinstance(r[0], dt.datetime) else None; m = re.match(r"(\d{4})[-/](\d{1,2})", str(r[0]))
+            if d or m: yield "全球實質經濟活動", d.strftime("%Y-%m") if d else f"{m[1]}-{int(m[2]):02d}", round(float(r[1]), 4)
+
+def s_ccat():
+    R = rows_csv(get("https://www.frbsf.org/wp-content/uploads/ccat_chart_data.csv"))
+    for r in R[1:]:
+        for n, v in zip(("中國 GDP（標準化）", "中國景氣追蹤", "中國進口（標準化）"), r[1:4]):
+            if num(v) is not None: yield n, r[0].replace(":", ""), num(v)
+
+def s_mrt():
+    """臺北捷運每日運量。每月一檔，第一次全抓，之後只抓最後三檔。"""
+    U = catalog()["128641"]; have = len({p[:7] for (_, p) in latest("mrt")})
+    for u in U if have < 100 else U[-3:]:
+        try: R = rows_csv(get(u))
+        except RuntimeError: continue
+        for r in R[1:]:
+            if len(r) >= 5 and r[0].isdigit() and num(r[4]): yield "臺北捷運日運量", f"{r[0]}-{int(r[1]):02d}-{int(r[2]):02d}", num(r[4])
+
+def cci_rows(t, D):
+    for m in re.finditer(r"^\s*(\d{2,3})\s*/\s*(\d{1,2})((?:\s+-?\d+\.?\d*){7,10})\s*$", t, re.M): D.setdefault(f"{int(m[1]) + 1911}-{int(m[2]):02d}", []).append([float(x) for x in m[3].split()][:7])
+def cci_out(D):
+    for p, V in sorted(D.items()):
+        v = min(V, key=lambda v: abs(v[0] - sum(v[1:]) / 6))
+        for n, x in zip(("總指數", "國內物價水準", "家庭經濟狀況", "國內經濟景氣", "就業機會", "投資股票時機", "購買耐久財時機"), v): yield n, p, x
+
+def s_cci():
+    """中央大學消費者信心指數。官方只給 PDF：讀本月、上月、去年同月三列，優先採用總分等於六項平均的那一列。"""
+    import pdfplumber
+    base = "https://rcted.ncu.edu.tw/"; have = {p for (_, p) in latest("cci")}; now = dt.datetime.now(TZ); L = []
+    for y in ([""] if len(have) > 100 else [""] + [str(k) for k in range(105, now.year - 1911)]):
+        t = post(base + "cci.asp", f"cci_year={y}").decode("utf-8", "replace"); L += re.findall(r'cci/cci_\d+\.pdf', t)
+    L = sorted(set(L)); D = {}
+    for f in L[-2:] if len(have) > 100 else L:
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as h:
+            h.write(get(base + f)); h.flush()
+            with pdfplumber.open(h.name) as pdf: t = "\n".join(p.extract_text() or "" for p in pdf.pages[:14])
+        cci_rows(t, D)
+    yield from cci_out(D)
+
+def s_pmiind():
+    """中經院走勢頁：六大產業的 PMI。頁面只留最近三十多個月，自己累積。"""
+    t = get("https://www.cier.edu.tw/pmi-trend/").decode("utf-8", "replace"); J = json.loads(html.unescape(re.search(r'data-data="([^"]*)"', t)[1]))
+    for r in J[1:]:
+        for n, v in zip(J[0][1:], r[1:]): yield n, r[0].replace("/", "-"), float(v)
+
+def s_pce():
+    """民間消費分十三類：名目值、實質值、平減指數。"""
+    K = {"當期價格": "名目", "連鎖實質值": "實質", "平減指數": "平減"}
+    for m in re.finditer(r"<Item>([^<(]*)\([^<]*?\)、([^<]*)</Item><TIME_PERIOD>(\d{4}Q\d)</TIME_PERIOD><FREQ>Q</FREQ><TYPE>原始值</TYPE>\s*<Item_VALUE>([^<]*)<", get(catalog()["6802"][0]).decode("utf-8-sig", "replace")):
+        if m[1] in K and num(m[4]) is not None and "按國人" not in m[2]: yield f"{K[m[1]]}｜{re.sub(r'^[0-9]+[.]|[(].*', '', m[2])}", m[3], num(m[4])
+
+def s_upprice():
+    """上游物價（新台幣計價）：進口物價按用途、內銷品物價按加工階段。"""
+    U = dg_urls()
+    for f, t in (("進口物價用途別分類指數(新台幣計價)", "進口"), ("內銷品物價按加工階段別分類指數", "內銷")):
+        for n, p, v in dg_xml(get(U[f])): yield f"{t}｜{n}", p, v
+
+def s_txo():
+    """臺指選擇權隱含的波動度與尾部機率。2010 年起補每月最後一個交易日，之後每天補最近五個交易日。"""
+    from txo import calc
+    T = sorted({p for (_, p) in latest("twse") if p >= "2010-01"}); have = {p for (_, p) in latest("txo")}; got = 0
+    ends = [d for d, n in zip(T, T[1:]) if d[:7] != n[:7]]
+    for d in sorted((set(ends + T[-5:]) - have) | {max(have, default=T[-1])}):
+        q = d.replace("-", "/")
+        try: R = rows_csv(post("https://www.taifex.com.tw/cht/3/optDataDown", f"down_type=1&commodity_id=TXO&commodity_id2=&queryStartDate={q}&queryEndDate={q}"))
+        except RuntimeError: continue
+        i = 17; r = calc([(x[2].strip(), num(x[3]), x[4], num(x[10])) for x in R[1:] if len(x) > 11 and x[1].strip() == "TXO" and (len(x) <= i or x[i] != "盤後")], d)
+        if r:
+            got += 1
+            for n, v in r.items(): yield n, d, v
+        time.sleep(1)
+    if not got: raise RuntimeError("期交所沒有回應或解析失敗")
+
+def s_cbctext():
+    """央行理監事會決議全文：只存用詞次數，不存文字。"""
+    from tone import cbc
+    have = {p for (_, p) in latest("cbctext")}; S = {}
+    for i in range(1, 15 if len(have) < 60 else 2):
+        try: t = get(f"https://www.cbc.gov.tw/tw/lp-357-1-{i}-20.html").decode("utf-8", "replace")
+        except RuntimeError: break
+        for a, b in re.findall(r'<a[^>]*href="([^"]*cp-357[^"]*)"[^>]*title="([^"]*)"', t):
+            if "決議" in b and "日期" not in b: S[a] = b
+    for a in S:
+        try: t = get("https://www.cbc.gov.tw" + a).decode("utf-8", "replace")
+        except RuntimeError: continue
+        r = cbc(t)
+        if r:
+            for n, v in r[1].items(): yield n, r[0], v
+
+FEED = ("https://feeds.feedburner.com/rsscna/finance", "https://money.udn.com/rssfeed/news/1001/5591?ch=money", "https://news.ltn.com.tw/rss/business.xml")
+def s_news():
+    """三家媒體財經新聞的標題語氣。只存當天的則數與正負向則數，不存標題。"""
+    from tone import title
+    T, n = set(), 0
+    for u in FEED:
+        try: t = get(u).decode("utf-8", "replace")
+        except RuntimeError: continue
+        n += 1
+        for i in re.findall(r"<item>(.*?)</item>", t, re.S): T.add(html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", re.search(r"<title>(.*?)</title>", i, re.S)[1])).strip())
+    if not n: raise RuntimeError("三個來源都抓不到")
+    s = [title(x) for x in T]; d = dt.datetime.now(TZ).strftime("%Y-%m-%d")
+    yield "標題則數", d, len(s); yield "正向", d, sum(x > 0 for x in s); yield "負向", d, sum(x < 0 for x in s); yield "來源數", d, n
+
+def s_vacancy():
+    """各業職缺數與職缺率（1997 到 2024 年，主計總處）。2025 年起改由勞動部發布，沒有開放資料，另由 jobs.py 人工補。"""
+    for i, t in (("9857", "職缺數"), ("9858", "職缺率")):
+        for blk in re.split(r"<年月別>", get(catalog()[i][0]).decode("utf-8-sig", "replace"))[1:]:
+            p = f"{blk[:4]}-{blk[4:6]}"
+            for m in re.finditer(r"<([^/>_]+)_[^>]*>([\d.]+)<", blk): yield f"{t}｜{m[1]}", p, num(m[2])
+
+MORE = {
+ "vacancy": ("職缺數與職缺率", "主計總處", "S", s_vacancy),
+ "jcic":    ("信用卡循環信用與房貸", "聯徵中心", "M", s_jcic),
+ "tpehouse":("臺北市房價與租金指數", "臺北市地政局", "M", s_tpehouse),
+ "pce":     ("民間消費（分類）", "主計總處", "Q", s_pce),
+ "upprice": ("進口與內銷品物價", "主計總處", "M", s_upprice),
+ "cci":     ("消費者信心指數", "中央大學", "M", s_cci),
+ "pmiind":  ("六大產業 PMI", "中經院", "M", s_pmiind),
+ "gscpi":   ("全球供應鏈壓力指數", "紐約聯準銀行", "M", s_gscpi),
+ "igrea":   ("全球實質經濟活動指數", "達拉斯聯準銀行", "M", s_igrea),
+ "ccat":    ("中國景氣追蹤", "舊金山聯準銀行", "Q", s_ccat),
+ "mrt":     ("臺北捷運日運量", "臺北捷運", "D", s_mrt),
+ "txo":     ("臺指選擇權隱含機率", "期交所", "D", s_txo),
+ "cbctext": ("央行決議用詞次數", "央行", "Q", s_cbctext),
+ "news":    ("財經新聞標題語氣", "三家媒體", "D", s_news),
+}

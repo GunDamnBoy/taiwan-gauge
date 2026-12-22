@@ -6,6 +6,16 @@ from fetch import TZ
 POLICY = dict(date="2026-12-17", until="2027-03-18", text="央行在 2026 年 12 月 17 日升息半碼，重貼現率升到 2.125%。",
               url="https://news.cts.com.tw/cna/money/202612/202612173113046.html", src="中央社")
 
+MORE = [("景氣", "daily", "高頻"), ("景氣", "world", "全球"), ("就業", "jobs", "緊俏與生產力"), ("物價", "price", "物價結構"), ("金融", "credit", "信用"), ("金融", "housing", "房市"), ("預期", "mood", "預期與情緒")]
+def more():
+    """第二批主題：標題與代表數字。某一頁還沒產出就跳過。"""
+    out = []
+    for g, k, n in MORE:
+        try: D = json.load(open(f"data/{k}.json", encoding="utf-8"))
+        except (OSError, ValueError): continue
+        out.append(dict(group=g, id=k, name=n, date=D["date"], h1=D["h1"], kpi=D["kpi"][0]))
+    return out
+
 def main():
     I, G, J, D, F, C, K, B, W = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor", "gdp", "finance", "cycle", "outlook", "policy", "cpinow"))
     st = json.load(open("db/_status.json", encoding="utf-8")); now = dt.datetime.now(TZ); today = now.strftime("%Y-%m-%d")
@@ -42,7 +52,7 @@ def main():
                 dict(id="policy", name="政策利率", month=B["em"], h1=B["h1"], lead=B["lead"], spark=dict(months=B["a"]["months"][-73:], pol=B["a"]["series"]["pol"][-73:], eff=B["a"]["series"]["eff"][-73:])),
                 dict(id="inflation", name="通膨", month=I["month"], h1=I["h1"], lead=I["lead"], spark=dict(months=I["months"][-37:], cpi=I["series"]["cpi"][-37:], sticky=I["series"]["sticky"][-37:])),
                 dict(id="cycle", name="景氣收縮機率", month=C["month"], h1=C["h1"], lead=C["lead"], spark=dict(months=C["a"]["months"][-73:], pnow=C["a"]["series"]["pnow"][-73:]))],
-        db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "error", "checked")}) for k, v in st.items()],
+        more=more(), db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "error", "checked")}) for k, v in st.items()],
         sources_ok=sum(bool(v.get("ok")) for v in st.values()), sources=len(st))
     json.dump(out, open("data/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(out["headline"]); print(*view, sep="\n")

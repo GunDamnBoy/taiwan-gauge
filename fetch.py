@@ -315,7 +315,8 @@ def latest(src):
 LOCAL = {"power"}          # 台電不回應 GitHub 的主機。官方檔保留近三年，在其他電腦執行 python fetch.py power 就能補齊
 
 def run(only=None):
-    os.makedirs(DB, exist_ok=True)
+    from fetch2 import MORE
+    os.makedirs(DB, exist_ok=True); SOURCES.update(MORE)
     sp = f"{DB}/_status.json"; st = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}
     for k, (name, org, fq, fn) in SOURCES.items():
         if only and k not in only: continue

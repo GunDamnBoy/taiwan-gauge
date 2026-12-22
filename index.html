@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>台灣景氣儀表</title>
-<meta name="description" content="把美國地區聯準銀行的指標做成台灣版。AI 與非 AI 分開看景氣，並預估 GDP、追蹤就業與基礎通膨。全部使用政府公開資料。">
+<meta name="description" content="把美國地區聯準銀行的指標做成台灣版。AI 與非 AI 分開看景氣，並預估 GDP、追蹤就業與基礎通膨。使用公開資料。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
@@ -20,6 +20,8 @@
 <section class="band"><div class="wrap"><h2>合起來看</h2><p class="sub">文字依固定規則由數據產生。</p><ul class="view" id="view"></ul><p class="note" id="pol" style="margin:8px 0 0"></p></div></section>
 
 <section class="band"><div class="wrap"><h2>各主題</h2><p class="sub">點進去看判斷依據與指標的限制。</p><div class="duo" id="topics"></div></div></section>
+
+<section class="band"><div class="wrap"><h2>深入主題</h2><p class="sub">每一頁都有判斷、檢驗結果與改變看法的條件。<a href="atlas.html" style="color:inherit">三十多個常用指標的圖冊在這裡</a>。</p><div class="tw more"><table><thead><tr><th>主題</th><th>結論</th><th class="n">代表數字</th></tr></thead><tbody id="more"></tbody></table></div></div></section>
 
 <section class="band"><div class="wrap"><h2>資料庫狀態</h2><p class="sub">每個來源各自更新。官方修正舊數字時，新舊版本都保留。</p>
   <details><summary id="dsum"></summary><div class="tw"><table><thead><tr><th>資料</th><th>最新一期</th><th class="hs">起點</th><th class="n hs">序列數</th><th>狀態</th></tr></thead><tbody id="db"></tbody></table></div></details>
@@ -37,8 +39,9 @@ load('data/index.json',D=>{
   const C={growth:[['ai','non'],['var(--s2)','var(--s1)'],{ref:0,unit:''}],gdp:[['gdp'],['var(--s1)'],{ref:null,lab:qq,d:1}],labor:[['level','mom'],['var(--s1)','var(--s2)'],{ref:0,unit:''}],policy:[['pol','eff'],['var(--s0)','var(--s1)'],{step:.5}],cycle:[['pnow'],['var(--s1)'],{ref:50,d:0,step:20}],finance:[['stress'],['var(--s1)'],{ref:70,unit:'',d:0,step:20}],inflation:[['cpi','sticky'],['var(--s0)','var(--s1)'],{ref:2}]};
   $('topics').replaceChildren(...D.topics.map(t=>E('article',{class:'topic'},E('div',{class:'hd'},t.name,E('span',{class:'num',text:t.month.includes('Q')?t.month:ym(t.month)})),E('div',{class:'bd'},E('h3',{text:t.h1}),E('p',{text:t.lead}),E('div',{class:'lg',id:'l-'+t.id}),E('div',{class:'plot',id:'p-'+t.id})),E('a',{class:'go',href:t.id+'.html',text:`看${t.id=='gdp'?' ':''}${t.name}細節 →`}))));
   D.topics.forEach(t=>{if(t.id=='outlook'){fanLg('l-outlook');fan('p-outlook',t.spark.past.slice(-16),t.spark.fan,{h:220});return}const [k,c,o]=C[t.id];legend('l-'+t.id,k,c,t.id=='inflation'?'2% 參考線':t.id=='gdp'||t.id=='policy'?null:t.id=='cycle'?'50%':t.id=='finance'?'70 以上算偏高':'長期平均');line('p-'+t.id,{months:t.spark.months,series:t.spark},k,c,t.spark.months.length,{h:220,aria:t.name+'走勢',...o})});
+  $('more').replaceChildren(...(D.more||[]).map(m=>E('tr',{},E('td',{},E('a',{href:m.id+'.html',text:m.name}),E('small',{text:m.group})),E('td',{text:m.h1}),E('td',{class:'n'},E('b',{text:m.kpi[1]}),E('small',{text:m.kpi[0]})))));
   dbt(D.db);
-  $('note').append(E('p',{text:'這個網站把美國地區聯準銀行的指標做成台灣版，全部使用政府公開資料。每天傍晚更新。本站為研究參考，不是投資建議。'}));
+  $('note').append(E('p',{text:'這個網站把美國地區聯準銀行的指標做成台灣版，使用政府、研究機構與交易所的公開資料。每天傍晚更新。本站為研究參考，不是投資建議。'}));
 });
 </script>
 </body>

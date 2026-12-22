@@ -11,8 +11,8 @@ function line(id,D,keys,cols,n,opt={}){
     const st=opt.step||(hi-lo>8?2:1);hi=Math.ceil(hi/st)*st;lo=Math.floor(lo/st)*st;
     const x=i=>L+i*(W-L-R)/(ms.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo),g=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':opt.aria});
     (opt.shade||[]).forEach(([a,z])=>{const i=ms.findIndex(m=>m>=a),j=ms.findLastIndex(m=>m<=z);if(i>=0&&j>i)g.append(S('rect',{x:x(i),y:T,width:x(j)-x(i),height:H-T-B,fill:'var(--shade)'}))});
-    for(let v=lo;v<=hi;v+=st){g.append(S('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),S('text',{x:L-6,y:y(v)+4,'text-anchor':'end',text:v}))}
-    const yrs=[...new Set(ms.map(m=>m.slice(0,4)))],every=Math.ceil(yrs.length/(W/62));ms.forEach((m,i)=>{if(m.endsWith('-01')&&(+m.slice(0,4)-+yrs[0])%every==0&&x(i)<W-R-8)g.append(S('text',{x:x(i),y:H-6,'text-anchor':'middle',text:m.slice(0,4)}))});
+    for(let v=lo;v<=hi;v+=st){g.append(S('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),S('text',{x:L-6,y:y(v)+4,'text-anchor':'end',text:+v.toFixed(4)}))}
+    const yrs=[...new Set(ms.map(m=>m.slice(0,4)))],every=Math.ceil(yrs.length/(W/62));ms.forEach((m,i)=>{if((i?m.slice(0,4)!=ms[i-1].slice(0,4):m.endsWith('-01'))&&(+m.slice(0,4)-+yrs[0])%every==0&&x(i)<W-R-8)g.append(S('text',{x:x(i),y:H-6,'text-anchor':'middle',text:m.slice(0,4)}))});
     if(opt.ref!=null){g.append(S('line',{x1:L,x2:W-R,y1:y(opt.ref),y2:y(opt.ref),stroke:'var(--mute)','stroke-width':1.5,'stroke-dasharray':'6 4'}))}
     const ends=ser.map((s,j)=>({j,v:s.at(-1),y:y(s.at(-1))})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
     ser.forEach((s,j)=>{g.append(S('path',{d:s.map((v,i)=>v==null?'':(i&&s[i-1]!=null?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(''),fill:'none',stroke:cols[j],'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}),S('circle',{cx:x(s.length-1),cy:y(s.at(-1)),r:4.5,fill:cols[j],stroke:'var(--bg)','stroke-width':2}))});
@@ -24,8 +24,10 @@ function line(id,D,keys,cols,n,opt={}){
   draw();let w=box.clientWidth;const o=new ResizeObserver(()=>{if(box.clientWidth!=w){w=box.clientWidth;draw()}});o.observe(box);obs.push(o);return o}
 const legend=(id,ks,cs,ref)=>$(id).replaceChildren(...ks.map((k,j)=>E('span',{},E('i',{style:'background:'+cs[j]}),N[k])),...(ref?[E('span',{},E('i',{style:'background:repeating-linear-gradient(90deg,var(--mute) 0 5px,transparent 5px 8px)'}),ref)]:[]));
 
-const NAV=[['index','總覽'],['growth','景氣'],['gdp','GDP'],['outlook','展望'],['labor','就業'],['finance','金融'],['policy','利率'],['inflation','通膨'],['cycle','循環']];
-const nav=id=>$('nav').replaceChildren(...NAV.map(([k,t])=>E('a',Object.assign({href:k=='index'?'./':k+'.html',text:t},k==id?{'aria-current':'page'}:{}))));
+const NAV=[['總覽',[['index','總覽']]],['景氣',[['growth','活動指數'],['gdp','GDP 預估'],['daily','高頻'],['cycle','循環'],['outlook','展望'],['world','全球']]],['就業',[['labor','就業狀況'],['jobs','緊俏與生產力']]],['物價',[['inflation','通膨'],['price','物價結構']]],['金融',[['finance','金融情勢'],['policy','政策利率'],['credit','信用'],['housing','房市']]],['預期',[['mood','預期與情緒']]],['圖冊',[['atlas','圖冊']]]];
+const hrf=k=>k=='index'?'./':k+'.html';
+const nav=id=>{const g=NAV.find(g=>g[1].some(p=>p[0]==id)),n=$('nav');n.replaceChildren(...NAV.map(x=>E('a',Object.assign({href:hrf(x[1][0][0]),text:x[0]},x==g?{'aria-current':x[1].length>1&&x[1][0][0]!=id?'true':'page'}:{}))));
+  if(g&&g[1].length>1){const s=E('div',{class:'nav2','aria-label':g[0]+'分頁',role:'navigation'},...g[1].map(([k,t])=>E('a',Object.assign({href:hrf(k),text:t},k==id?{'aria-current':'page'}:{}))));n.after(s);s.querySelector('[aria-current]')?.scrollIntoView({inline:'center',block:'nearest'})}};
 const kpi=R=>$('kpi').replaceChildren(...R.map(([t,v,s])=>E('div',{},E('small',{text:t}),E('b',{class:'num',text:v}),E('em',{text:s}))));
 const views=(V,T)=>$('view').replaceChildren(...V.map((t,i)=>E('li',{},E('b',{text:T[i]}),t)));
 const sg=(v,d=2)=>{if(v==null)return '—';const t=Math.abs(v).toFixed(d);return (+t==0?'':v>0?'+':'−')+t};
@@ -45,3 +47,26 @@ function fan(id,past,F,opt={}){
     const e=F.at(-1).v;[[5,e[5]],[3,e[3]],[1,e[1]]].forEach(([i,v])=>g.append(S('text',{class:'v',x:W-R+6,y:y(v)+4,text:f(v,1)})));box.replaceChildren(g)};
   draw();let w=box.clientWidth;new ResizeObserver(()=>{if(box.clientWidth!=w){w=box.clientWidth;draw()}}).observe(box)}
 const fanLg=id=>$(id).replaceChildren(E('span',{},E('i',{style:'background:var(--s0)'}),'實際與本季估計'),E('span',{},E('i',{style:'background:var(--s1)'}),'中位數'),E('span',{},E('i',{style:'background:var(--s1);opacity:.45;height:10px'}),'五成區間'),E('span',{},E('i',{style:'background:var(--s1);opacity:.18;height:10px'}),'八成區間'));
+
+/* 第二批頁面：依 JSON 的區塊清單畫出整頁 */
+const ql=m=>m.slice(0,4)+' 年第 '+((+m.slice(5,7)+2)/3|0)+' 季';
+function block(b,i){
+  const w=E('div',{class:'blk'},E('h2',{text:b.h}));if(b.sub)w.append(E('p',{class:'sub',text:b.sub}));
+  if(b.t=='text'){w.append(E('div',{class:'note'},...b.ps.map(p=>E('p',{text:p}))));return [w]}
+  if(b.t=='table'){w.append(E('div',{class:'tw'},E('table',{},E('thead',{},E('tr',{},...b.head.map((h,j)=>E('th',b.num.includes(j)?{class:'n',text:h}:{text:h})))),E('tbody',{},...b.rows.map(r=>E('tr',{},...r.map((c,j)=>Array.isArray(c)?E('td',{},E('a',{href:c[1],target:'_blank',rel:'noreferrer',style:'color:inherit',text:c[0]})):E('td',b.num.includes(j)?{class:'n',text:c??'—'}:{text:c??'—'}))))))))}
+  if(b.t=='atlas'){w.append(E('div',{class:'atlas'},...b.rows.map(r=>{const v=r.v,lo=Math.min(...v),hi=Math.max(...v),g=S('svg',{viewBox:'0 0 200 56',preserveAspectRatio:'none','aria-hidden':'true'}),y=x=>52-(x-lo)/((hi-lo)||1)*48,x=i=>i*196/(v.length-1)+2;if(lo<0&&hi>0)g.append(S('line',{x1:0,x2:200,y1:y(0),y2:y(0),stroke:'var(--line)','vector-effect':'non-scaling-stroke'}));g.append(S('path',{d:v.map((q,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(q).toFixed(1)).join(''),fill:'none',stroke:'var(--s1)','stroke-width':2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}));const n=q=>q==null?'—':q.toLocaleString('zh-TW',{minimumFractionDigits:r.d,maximumFractionDigits:r.d}).replace('-','−')+r.u;return E('div',{},E('span',{text:r.n}),E('b',{class:'num',text:n(v.at(-1))}),g,E('small',{text:`${r.m[1].replace('-','/')}，一年前 ${n(r.p)}，第 ${r.pc} 百分位`}))})));return [w]}
+  if(b.t=='bars'){const mx=Math.max(...b.rows.map(r=>r[1]||0),1e-9);w.append(E('div',{class:'bars'},...b.rows.map(r=>E('div',{class:'br'+(r[2]?' hot':'')},E('span',{text:r[0]}),E('div',{class:'t'},E('i',{style:`left:0;width:${Math.max(0,r[1])/mx*100}%`})),E('b',{class:'num',text:f(r[1],b.d)+b.unit})))))}
+  if(b.t=='zb'){const mx=Math.max(...b.rows.map(r=>Math.abs(r[1]||0)),1e-9);w.append(E('div',{class:'zb wide'},...b.rows.map(r=>{const p=Math.abs(r[1])/mx*50;return E('div',{class:'zr'},E('span',{text:r[0]}),E('div',{class:'t'},E('i',r[1]<0?{class:'n',style:`right:50%;width:${p}%`}:{style:`left:50%;width:${p}%`})),E('b',{class:'num',text:sg(r[1],b.d)+b.unit}),...(r[2]?[E('small',{text:r[2]})]:[]))})))}
+  let run;
+  if(b.t=='line'){Object.assign(N,b.names);const ks=Object.keys(b.series),cs=b.cols.map(c=>`var(--${c})`),o={aria:b.h,...b.opt};if(o.lab=='q')o.lab=ql;if(o.lab=='d')o.lab=m=>m.replaceAll('-','/');
+    if(b.seg)w.append(E('div',{class:'ctl',id:'c'+i,role:'group','aria-label':'期間'},...b.seg.map((s,j)=>E('button',{type:'button','data-n':s[1],'aria-pressed':s[1]==b.n,text:s[0]}))));
+    w.append(E('div',{class:'lg',id:'g'+i}),E('div',{class:'plot',id:'q'+i}));
+    run=()=>{if(ks.length>1||b.ref)legend('g'+i,ks,cs,b.ref);const go=n=>line('q'+i,b,ks,cs,Math.min(n,b.months.length),o);b.seg?seg('c'+i,go):go(Math.min(b.n,b.months.length))}}
+  if(b.after)w.append(E('p',{class:'note aft',text:b.after}));return [w,run]}
+const page=id=>{nav(id);load(`data/${id}.json`,D=>{
+  $('mo').textContent=`資料到 ${D.date.replaceAll('-','/')}`;pill(D.ok,D.n);$('h1').textContent=D.h1;$('lead').textContent=D.lead;kpi(D.kpi);
+  const m=$('main'),sec=(...c)=>E('section',{class:'band'},E('div',{class:'wrap'},...c));
+  m.append(sec(E('h2',{text:D.vt||'我們的看法'}),E('p',{class:'sub',text:'文字依固定規則由數據產生。'}),E('ul',{class:'view'},...D.view.map(([a,b])=>E('li',{},E('b',{text:a}),b)))));
+  const B=D.blocks.map(block);for(let i=0;i<B.length;){const wide=D.blocks[i].wide,pair=!wide&&i+1<B.length&&!D.blocks[i+1].wide;m.append(sec(pair?E('div',{class:'duo'},B[i][0],B[i+1][0]):B[i][0]));i+=pair?2:1}
+  m.append(sec(E('h2',{text:'使用限制與資料來源'}),E('div',{class:'note'},...D.note.map(t=>E('p',{text:t})),E('p',{text:'資料：'+D.src.map(s=>`${s[0]}（${s[1]}）`).join('、')+`。更新 ${D.updated}。`}))));
+  B.forEach(b=>b[1]&&b[1]())})};
