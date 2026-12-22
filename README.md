@@ -1,6 +1,6 @@
 # 台灣景氣儀表（taiwan-gauge）
 
-把美國地區聯準銀行的指標做成台灣版，全部使用政府公開資料。目前上線：總覽、景氣、GDP 預估、就業、金融與預期、通膨。
+把美國地區聯準銀行的指標做成台灣版，全部使用政府公開資料。目前上線：總覽、景氣、GDP 預估、就業、金融與預期、通膨、景氣收縮機率。
 
 | 檔案 | 用途 |
 |---|---|
@@ -12,10 +12,11 @@
 | `labor.py` | 就業：水準與動能、警訊燈、分行業僱用與薪資，輸出 `data/labor.json` |
 | `gdp.py` | GDP 預估：重估當季 GDP 年增率，輸出 `data/gdp.json`，每天的估計記到 `db/nowcast.csv` |
 | `finance.py` | 金融與預期：壓力指數、情勢指數、機構預測彙整，輸出 `data/finance.json` |
+| `cycle.py` | 景氣收縮機率：現在是否在收縮、一年內會不會開始，輸出 `data/cycle.json` |
 | `overview.py` | 總覽：合成各主題結論，輸出 `data/index.json`（首頁與 daily-desk 卡片共用） |
-| `index.html`、`growth.html`、`gdp.html`、`labor.html`、`finance.html`、`inflation.html` | 六個頁面。共用 `app.css`、`app.js` |
+| `index.html`、`growth.html`、`gdp.html`、`labor.html`、`finance.html`、`inflation.html`、`cycle.html` | 七個頁面。共用 `app.css`、`app.js` |
 
-本機執行：`python fetch.py && python items.py && python build.py && python growth.py && python labor.py && python gdp.py && python finance.py && python overview.py`，再用 `python -m http.server` 開頁面。
+本機執行：`python fetch.py && python items.py && python build.py && python growth.py && python labor.py && python gdp.py && python finance.py && python cycle.py && python overview.py`，再用 `python -m http.server` 開頁面。
 
 ## 注意
 - `build.py` 的分組 `G` 用 110 年基期的品項編號。主計總處下次改基期時要重新核對。
@@ -28,8 +29,9 @@
 - `labor.py` 的 `MANUAL`（求供倍數、減班休息）由人工更新，過期自動隱藏，不參與計算。
 - `gdp.py` 的 `OFFICIAL`（主計總處預測）由人工更新，過期自動隱藏，只用來對照。
 - `finance.py` 的 `RATE`（央行升降息）與 `FC`（機構預測）由人工更新。央行公開檔的利率常落後好幾個月。
+- `cycle.py` 的 `PK`（國發會高峰與谷底）與 `PROV`（暫定擴張到哪個月）由人工更新。
 - `db/nowcast.csv` 是真正的即時紀錄，不要重建或刪除。
 - 加新主題：寫一支輸出 `data/<主題>.json` 的程式、一個頁面，再改 `app.js` 的 `NAV` 與 `overview.py` 的 `topics`。
 
 ## 接下來的模組
-景氣收縮機率、CPI 即時預測。
+CPI 即時預測。

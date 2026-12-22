@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>景氣收縮機率｜台灣景氣儀表</title>
+<meta name="description" content="台灣景氣是否已在收縮、一年內會不會開始收縮的機率，並公開每次示警的結果。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <nav class="nav" id="nav" aria-label="主題"></nav>
+  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
+  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
+  <div class="kpi" id="kpi"></div>
+</div></header>
+
+<section class="band"><div class="wrap"><h2>我們的看法</h2><p class="sub">文字依固定規則由數據產生，有新數據就更新。</p><ul class="view" id="view"></ul></div></section>
+
+<section class="band"><div class="wrap"><h2>現在是否已在收縮</h2><p class="sub" id="asub"></p><div class="lg" id="lgA"></div><div class="plot" id="pA"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>比官方早多久知道</h2><p class="sub">從高峰算起，過了幾個月才看得出來。負值代表比高峰還早。</p><table><thead><tr><th>高峰</th><th class="n">模型</th><th class="n">官方認定</th></tr></thead><tbody id="det"></tbody></table><p class="note" id="dn" style="margin-top:12px"></p></div>
+  <div><h2>什麼情況會改變機率</h2><p class="sub">其他條件不變時，機率（%）會變成多少。</p><table><thead><tr><th>已在收縮</th><th class="n">機率</th></tr></thead><tbody id="sn"></tbody></table><table style="margin-top:16px"><thead><tr><th>一年內開始收縮</th><th class="n">機率</th></tr></thead><tbody id="sc"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>一年內會不會開始收縮</h2><p class="sub">模型原始值（%），收縮期間不計算。原始值在高分區偏高，所以上方的機率已經用歷史發生率校準過。</p><div class="lg" id="lgB"></div><div class="plot" id="pB"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>每次示警的結果</h2><p class="sub">原始值升到 50 以上的時段，以及隔多久出現高峰。</p><table><thead><tr><th>示警期間</th><th class="n">最高值</th><th class="n">隔幾個月到高峰</th></tr></thead><tbody id="wn"></tbody></table><p class="note" id="wt" style="margin-top:12px"></p></div>
+  <div><h2>目前的生產動能</h2><p class="sub">三個月平均年增率，和六個月前比。加班工時是和一年前相差的小時數。</p><table><thead><tr><th>項目</th><th class="n">最新</th><th class="n">六個月前</th></tr></thead><tbody id="it"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>過去十次收縮發生了什麼</h2><p class="sub">收縮是成長低於趨勢。多數時候 GDP 仍是正成長，但股市每次都跌。</p><table><thead><tr><th>期間</th><th class="n hs">月數</th><th class="n">GDP 平均</th><th class="n">GDP 最低</th><th class="n hs">失業率變化</th><th class="n">股市跌幅</th></tr></thead><tbody id="ps"></tbody></table><p class="note" style="margin-top:12px">股市跌幅是月均指數從景氣高峰當月到期間最低點。股市通常更早到頂，所以從股市高點算會跌更多。</p></div></section>
+
+<section class="band"><div class="wrap"><h2>有沒有用</h2><p class="sub">分辨力 50% 等於亂猜，100% 是完美。改善是機率誤差比「永遠猜平均值」少多少。</p><div class="tw"><table><thead><tr><th></th><th class="n">現在：分辨力</th><th class="n">改善</th><th class="n">一年內：分辨力</th><th class="n">改善</th></tr></thead><tbody id="cm"></tbody></table></div><div class="note" id="cn" style="margin-top:14px"></div></div></section>
+
+<section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
+
+<script src="app.js"></script>
+<script>
+nav('cycle');
+load('data/cycle.json',D=>{
+  const yr=m=>m.replace('-','/'),b=t=>E('b',{text:t}),tr=(...x)=>E('tr',{},...x.map((v,i)=>E('td',i?{class:'n'}:{},v instanceof Node?v:String(v))));
+  $('mo').textContent=D.date.replaceAll('-','/');$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每日重估';$('pill').className='chip ok';
+  kpi([['已在收縮的機率',D.now+'%',`平均是 ${D.base_now}%`],['一年內開始收縮',D.year+'%',`平均是 ${D.base_year}%`],['擴張已經',D.age+' 個月',`過去平均 ${D.age_avg} 個月`],['官方認定高峰',`晚 ${D.lag_off} 個月`,`${D.n_off} 次的中位數`]]);
+  views(D.view,['現在','一年內','收縮不等於衰退','什麼會改變看法']);
+  legend('lgA',['pnow'],['var(--s1)'],'50%');line('pA',D.a,['pnow'],['var(--s1)'],999,{ref:50,d:0,step:20,h:300,shade:D.con,aria:'已在收縮的機率'});
+  legend('lgB',['pyear'],['var(--s2)'],'50 以上算示警');line('pB',D.b,['pyear'],['var(--s2)'],999,{ref:50,d:0,unit:'',step:20,h:300,shade:D.con,aria:'一年內開始收縮的模型原始值'});
+  $('asub').textContent=`模型原始值（%），灰底是國發會認定的收縮期。圖只到 ${+D.month.slice(5)} 月，還沒加上之後的股市，所以比最上方的 ${D.now}% 低。`;
+  const g=v=>v==null?'—':sg(v,0);
+  $('det').replaceChildren(...D.det.map(x=>tr(yr(x.peak),x.ours==null?'沒抓到':g(x.ours),x.off==null?'—':g(x.off))));
+  $('dn').textContent=`模型要連續兩個月達到 50% 才算。2014 年那次很溫和，模型沒抓到。官方認定日期來自國發會，1997 年以前我們沒有查到。`;
+  $('sn').replaceChildren(...D.sn.map((x,i)=>tr(i?x.n:b(x.n),i?x.v+'%':b(x.v+'%'))));$('sc').replaceChildren(...D.sc.map((x,i)=>tr(i?x.n:b(x.n),i?x.v+'%':b(x.v+'%'))));
+  $('wn').replaceChildren(...D.warn.map(w=>w.gap==null?tr(b(yr(w.a)+' 起'),b(w.max),b('還沒出現')):tr(yr(w.a)+'–'+yr(w.b),w.max,w.gap)));
+  $('wt').textContent=`沒有事先示警的高峰：${D.miss.map(yr).join('、')}。`;
+  $('it').replaceChildren(...D.items.map(x=>E('tr',{},E('td',{},x.n,E('small',{text:yr(x.m)})),E('td',{class:'n',text:sg(x.v,1)+(x.unit=='%'?'%':'')}),E('td',{class:'n',text:sg(x.p,1)+(x.unit=='%'?'%':'')}))));
+  $('ps').replaceChildren(...D.past.map(x=>E('tr',{},E('td',{text:yr(x.p)+'–'+yr(x.t)}),E('td',{class:'n hs',text:x.k}),E('td',{class:'n',text:sg(x.avg,1)+'%'}),E('td',{class:'n',text:sg(x.low,1)+'%'}),E('td',{class:'n hs',text:sg(x.du,1)}),E('td',{class:'n',text:sg(x.stk,0)+'%'}))));
+  const pc=v=>f(v*100,0)+'%';$('cm').replaceChildren(...D.cmp.map((x,i)=>{const B=i?t=>t:b;return tr(B(x.n),B(pc(x.now.auc)),B(sg(x.now.skill,0)+'%'),B(pc(x.a.auc)),B(sg(x.a.skill,0)+'%'))}));
+  $('cn').append(E('p',{text:'判斷「現在」時，國發會領先指標的六個月變化比我們的模型略好。但它的歷史值每月會重新計算，可能用到後來的數據，所以這個比較對它有利。'}),E('p',{text:'美國常用的長短期利差在台灣沒有用，分辨力比亂猜還差。金融情勢只能判斷現在，不能判斷一年後。'}),E('p',{text:`改用只知道三年前收縮日期的逐月外推，兩個模型的分辨力是 ${pc(D.live[0].auc)} 與 ${pc(D.live[1].auc)}，沒有變差。`}),E('p',{text:'最大的限制是樣本：1988 年以來只有九次收縮。這次的擴張由 AI 帶動，過去沒有相同的例子。'}));
+  $('note').append(E('p',{text:'生產動能與成長水準：工業生產、製造業銷售量、企業用電、加班工時的年增變化，標準化後平均。水準是現在比長期平均高多少，動能是和六個月前的差。我們沒有放出口與訂單，因為它們的年增率已經超出歷史範圍，放進去機率會更高。'}),E('p',{text:'金融情勢：股價、貨幣供給、利率的一年變化。為了回溯到 1988 年，組成比「金融」頁少，也重新標準化過，所以兩頁數字不同。'}),E('p',{text:'機率：兩個羅吉斯迴歸。「現在」用動能與金融情勢，「一年內」用水準與動能。每次循環輪流拿掉再估計，然後用分數相近月份的實際發生率校準。'}),E('p',{text:`官方還沒認定 2023 年 4 月以後的循環。我們先把到 ${yr(D.prov)} 為止都當成擴張，依據是國發會同時指標到 2026 年 10 月還在上升。因此從 2024 年底開始的示警，有一部分已經算成誤報。`}),E('p',{text:`我們比較過十幾種組合才選出這兩個模型，所以成績偏樂觀。更新時間 ${D.updated}。本頁為研究參考，不是投資建議。`}));
+});
+</script>
+</body>
+</html>

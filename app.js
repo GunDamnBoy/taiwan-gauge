@@ -1,6 +1,6 @@
 'use strict';
 const $=i=>document.getElementById(i),E=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k=='text'?e.textContent=a[k]:e.setAttribute(k,a[k]);e.append(...c);return e},
-f=(v,d=2)=>v==null?'—':v.toFixed(d),ym=m=>m.replace('-','/'),N={cpi:'CPI',core:'核心 CPI',trim:'截尾平均',med:'中位數（扣房租）',sticky:'黏性物價',flex:'彈性物價',wide:'漲價廣度',ai:'AI',non:'非 AI',all:'總指數',diff:'成長的細業占比',level:'水準',mom:'動能',prod:'製造業生產',emp:'製造業僱用',wage:'經常性薪資',cpi3:'CPI',bi:'行業',bc:'縣市',gdp:'GDP 年增率',act:'實際',now:'季底前十天的估計',final:'公布前一週的估計',stress:'壓力指數',fci:'金融情勢指數'};
+f=(v,d=2)=>v==null?'—':v.toFixed(d),ym=m=>m.replace('-','/'),N={cpi:'CPI',core:'核心 CPI',trim:'截尾平均',med:'中位數（扣房租）',sticky:'黏性物價',flex:'彈性物價',wide:'漲價廣度',ai:'AI',non:'非 AI',all:'總指數',diff:'成長的細業占比',level:'水準',mom:'動能',prod:'製造業生產',emp:'製造業僱用',wage:'經常性薪資',cpi3:'CPI',bi:'行業',bc:'縣市',gdp:'GDP 年增率',act:'實際',now:'季底前十天的估計',final:'公布前一週的估計',stress:'壓力指數',fci:'金融情勢指數',pnow:'已在收縮',pyear:'一年內開始收縮（模型原始值）'};
 const S=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)k=='text'?e.textContent=a[k]:e.setAttribute(k,a[k]);return e};
 const obs=[];
 function line(id,D,keys,cols,n,opt={}){
@@ -15,7 +15,7 @@ function line(id,D,keys,cols,n,opt={}){
     const yrs=[...new Set(ms.map(m=>m.slice(0,4)))],every=Math.ceil(yrs.length/(W/62));ms.forEach((m,i)=>{if(m.endsWith('-01')&&(+m.slice(0,4)-+yrs[0])%every==0&&x(i)<W-R-8)g.append(S('text',{x:x(i),y:H-6,'text-anchor':'middle',text:m.slice(0,4)}))});
     if(opt.ref!=null){g.append(S('line',{x1:L,x2:W-R,y1:y(opt.ref),y2:y(opt.ref),stroke:'var(--mute)','stroke-width':1.5,'stroke-dasharray':'6 4'}))}
     const ends=ser.map((s,j)=>({j,v:s.at(-1),y:y(s.at(-1))})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
-    ser.forEach((s,j)=>{g.append(S('path',{d:s.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(''),fill:'none',stroke:cols[j],'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}),S('circle',{cx:x(s.length-1),cy:y(s.at(-1)),r:4.5,fill:cols[j],stroke:'var(--bg)','stroke-width':2}))});
+    ser.forEach((s,j)=>{g.append(S('path',{d:s.map((v,i)=>v==null?'':(i&&s[i-1]!=null?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(''),fill:'none',stroke:cols[j],'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}),S('circle',{cx:x(s.length-1),cy:y(s.at(-1)),r:4.5,fill:cols[j],stroke:'var(--bg)','stroke-width':2}))});
     ends.forEach(e=>g.append(S('text',{class:'v',x:W-R+9,y:e.y+4,text:f(e.v,opt.d??2)})));
     const cur=S('line',{y1:T,y2:H-B,stroke:'var(--ink)',visibility:'hidden'}),tip=E('div',{class:'tip'});g.append(cur);
     const mv=e=>{const r=g.getBoundingClientRect(),i=Math.max(0,Math.min(ms.length-1,Math.round((e.clientX-r.left-L)/(W-L-R)*(ms.length-1))));cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');tip.replaceChildren(E('div',{text:(opt.lab||ym)(ms[i])}),...keys.map((k,j)=>E('div',{text:`${N[k]} ${f(ser[j][i],opt.d??2)}${opt.unit??'%'}`})));tip.style.display='block';tip.style.left=Math.min(Math.max(0,x(i)-tip.offsetWidth/2),W-tip.offsetWidth)+'px'};
@@ -24,7 +24,7 @@ function line(id,D,keys,cols,n,opt={}){
   draw();let w=box.clientWidth;const o=new ResizeObserver(()=>{if(box.clientWidth!=w){w=box.clientWidth;draw()}});o.observe(box);obs.push(o);return o}
 const legend=(id,ks,cs,ref)=>$(id).replaceChildren(...ks.map((k,j)=>E('span',{},E('i',{style:'background:'+cs[j]}),N[k])),...(ref?[E('span',{},E('i',{style:'background:repeating-linear-gradient(90deg,var(--mute) 0 5px,transparent 5px 8px)'}),ref)]:[]));
 
-const NAV=[['index','總覽'],['growth','景氣'],['gdp','GDP'],['labor','就業'],['finance','金融'],['inflation','通膨']];
+const NAV=[['index','總覽'],['growth','景氣'],['gdp','GDP'],['labor','就業'],['finance','金融'],['inflation','通膨'],['cycle','循環']];
 const nav=id=>$('nav').replaceChildren(...NAV.map(([k,t])=>E('a',Object.assign({href:k=='index'?'./':k+'.html',text:t},k==id?{'aria-current':'page'}:{}))));
 const kpi=R=>$('kpi').replaceChildren(...R.map(([t,v,s])=>E('div',{},E('small',{text:t}),E('b',{class:'num',text:v}),E('em',{text:s}))));
 const views=(V,T)=>$('view').replaceChildren(...V.map((t,i)=>E('li',{},E('b',{text:T[i]}),t)));
