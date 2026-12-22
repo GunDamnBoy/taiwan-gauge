@@ -93,14 +93,15 @@ def s_ndc():
 
 def s_claims():
     """就業保險初次核付件數：每月一檔，2009-01 起。只補版本庫裡沒有的月份與最近三個月。"""
-    have = {p for (_, p) in latest("claims")}
+    have = {p for (s, p) in latest("claims") if "｜行業｜" in s}
     y, m = 2009, 1; now = dt.datetime.now(TZ)
     todo = []
     while (y, m) < (now.year, now.month):
         todo.append((y, m)); m += 1
         if m > 12: y, m = y + 1, 1
     todo = [t for t in todo if f"{t[0]}-{t[1]:02d}" not in have or t in todo[-4:]]
-    got = 0
+    got = 0; CN = r"[\u4e00-\u9fff]"
+    fix = {"營造業": "營建工程業", "教育服務業": "教育業", "資訊及通訊傳播業": "出版影音及資通訊業", "出版、影音製作、傳播及": "出版影音及資通訊業", "桃園縣": "桃園市", "公共行政及國防；強制性": "公共行政及國防；強制性社會安全"}
     for y, m in todo:
         u = f"https://events.bli.gov.tw/report/attachment_file/report/month/{y-1911:03d}{m:02d}/a5130.csv"
         try: R = rows_csv(get(u, 1))
@@ -110,6 +111,13 @@ def s_claims():
             if "總計" in c[:3]:
                 n = [num(x) for x in c if num(x) is not None]
                 if len(n) >= 2: yield "初次核付｜合計", f"{y}-{m:02d}", n[0]; yield "初次核付｜失業給付", f"{y}-{m:02d}", n[1]; got += 1; break
+        seen = set()
+        for r in R:                                    # 每列並排三張表：名稱後面依序是合計、失業給付
+            c = [re.sub(r"[\s/]", "", x) for x in r]
+            for i, x in enumerate(c[:-2]):
+                x = fix.get(x, x); a, b = num(c[i + 1]), num(c[i + 2])
+                kind = "行業" if re.fullmatch(CN + r"[\u4e00-\u9fff、；]*(業|社會安全)", x) else "縣市" if re.fullmatch(CN + "{2}[縣市]", x) else None
+                if kind and a is not None and b is not None and x not in seen: seen.add(x); yield f"失業給付｜{kind}｜{x}", f"{y}-{m:02d}", b
     if not got: raise RuntimeError("最近月份全部抓不到")
 
 def s_wages():
@@ -143,6 +151,27 @@ def s_gdpind():
     for m in re.finditer(r"<Item>[^<]*、([A-S]\.[^<]*|合計|進口稅|加值型營業稅|GDP)\(百分點\)</Item><TIME_PERIOD>(\d{4}Q\d)</TIME_PERIOD><FREQ>Q</FREQ>\s*<Item_VALUE>([^<]*)<", get(catalog()["6692"][0]).decode("utf-8-sig", "replace")):
         if num(m[3]) is not None: yield m[1], m[2], num(m[3])
 
+def blocks(b, keys):
+    """主計總處「年月別」格式：每個月一塊，keys={欄名開頭: 序列名}。序列名是 None 代表用欄名中文部分。"""
+    for blk in re.split(r"<年月別_Year_and_month>", b.decode("utf-8", "replace"))[1:]:
+        p = period(blk.split("<")[0])
+        if not p or len(p) != 7: continue
+        for m in re.finditer(r"<([^/>][^>]*)>\s*([\d.,\-]+)\s*<", blk):
+            n = next((v or k for k, v in keys.items() if m[1].startswith(k)), None)
+            if n and num(m[2]) is not None: yield n, p, num(m[2])
+
+def s_lfs():
+    for i, keys in (("6797", {"總計": "就業人數"}), ("6798", {"總計": "失業人數"}), ("6636", {"總計": "勞動力參與率"}), ("6637", {"總計": "失業率", "age_20-24": "失業率｜20–24 歲", "age_25-29": "失業率｜25–29 歲"}),
+                    ("6638", {"工作場所業務緊縮或歇業_B": "失業原因｜業務緊縮或歇業", "對原有工作不滿意_N": "失業原因｜對原工作不滿意", "初次尋職者_N": "失業原因｜初次尋職"})):
+        yield from blocks(get(catalog()[i][0]), keys)
+
+IND = "製造業 營建工程業 批發及零售業 運輸及倉儲業 住宿及餐飲業 出版影音及資通訊業 金融及保險業 不動產業 專業科學及技術服務業 支援服務業 教育業 醫療保健及社會工作服務業 藝術_娛樂及休閒服務業 其他服務業 電力及燃氣供應業 用水供應及污染整治業 礦業及土石採取業".split()
+def s_empind():
+    base = catalog()["9663"][0].rsplit("/", 1)[0]; keys = {k + "_": k.replace("_", "") for k in IND}
+    for f, tag in (("mp05003.xml", "受僱員工"), ("mp05002.xml", "經常性薪資"), ("mp05001.xml", "總薪資")):
+        for n, p, v in blocks(get(f"{base}/{f}"), {"工業及服務業_": "工業及服務業", **keys}):
+            if p >= "2000-01": yield f"{tag}｜{n}", p, v
+
 SOURCES = {
  # 代號: (名稱, 機關, 頻率, 取數函式)
  "ndc":    ("景氣指標及構成項目", "國發會", "M", s_ndc),
@@ -158,6 +187,8 @@ SOURCES = {
  "exports": ("出口（主要貨品）", "財政部", "M", s_exports),
  "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),
  "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
+ "lfs":    ("人力資源調查", "主計總處", "M", s_lfs),
+ "empind": ("分行業受僱員工與薪資", "主計總處", "M", s_empind),
  "claims": ("就業保險初次核付", "勞保局", "M", s_claims),
  "money":  ("貨幣市場利率", "央行", "M", lambda: wide(get(CBC + "EG41M01.csv"))),
  "bond":   ("資本市場利率", "央行", "M", lambda: wide(get(CBC + "EG43M01.csv"))),

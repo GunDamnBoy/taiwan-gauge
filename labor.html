@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>就業｜台灣景氣儀表</title>
+<meta name="description" content="台灣勞動市場的水準與動能、就業警訊燈、分行業僱用與薪資。使用主計總處與勞保局公開資料。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <nav class="nav" id="nav" aria-label="主題"></nav>
+  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
+  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
+  <div class="kpi" id="kpi"></div>
+</div></header>
+
+<section class="band"><div class="wrap"><h2>我們的看法</h2><p class="sub">文字依固定規則由數據產生，每月更新。</p><ul class="view" id="view"></ul></div></section>
+
+<section class="band"><div class="wrap"><h2>勞動市場的水準與動能</h2><p class="sub">水準看現在緊不緊，動能看正在變好還是變差。0 是 2008 至 2024 年平均，越高越好。灰底是國發會認定的收縮期。</p>
+  <div class="ctl" id="ctl" role="group" aria-label="時間範圍"><button data-n="61" aria-pressed="true">近五年</button><button data-n="999" aria-pressed="false">2008 年起</button></div>
+  <div class="lg" id="lgA"></div><div class="plot" id="pA"></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2 id="alh"></h2><p class="sub">亮兩個以上才算警訊。三項都用三個月平均，和一年前比。</p><div class="lt" id="lt"></div><div class="plot" id="pS"></div><p class="note" id="sp" style="margin:8px 0 0"></p></div>
+  <div><h2>失業給付增加的範圍</h2><p class="sub" id="bsub"></p><div class="lg" id="lgB"></div><div class="plot" id="pB"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2 id="gah"></h2><p class="sub">2021 年平均是 100。12 個月平均。</p><div class="lg" id="lgG"></div><div class="plot" id="pG"></div></div>
+  <div><h2 id="pyh"></h2><p class="sub">年增率（%），三個月平均。經常性薪資不含獎金與加班費。</p><div class="lg" id="lgP"></div><div class="plot" id="pP"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>哪些行業在增加人手</h2><p class="sub" id="isub"></p><div class="tw"><table><thead><tr><th>行業</th><th class="n">增減<br>（千人）</th><th class="n">薪資<br>年增 %</th><th class="n">失業給付<br>年增 %</th><th class="n hs">經常性薪資（元）</th></tr></thead><tbody id="ind"></tbody></table></div></div></section>
+
+<section class="band"><div class="wrap duo">
+  <div><h2>水準的組成</h2><p class="sub">12 個月平均的標準分數。標「反向」的項目，數字高代表失業少。</p><div class="zb" id="zl"></div></div>
+  <div><h2>動能的組成</h2><p class="sub">近三個月變化的標準分數。還沒公布的項目沿用上一期。</p><div class="zb" id="zm"></div></div>
+</div></section>
+
+<section class="band" id="mans"><div class="wrap"><h2>人工更新的補充數字</h2><p class="sub">這些數字官方沒有提供可自動下載的檔案，不參與計算。</p><ul class="view" id="man"></ul></div></section>
+
+<section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
+
+<script src="app.js"></script>
+<script>
+nav('labor');
+load('data/labor.json',D=>{
+  const s=D.series,l=k=>s[k].at(-1),c1='var(--s1)',c2='var(--s2)',on=D.lights.filter(x=>x.on).length;
+  $('mo').textContent=`資料月份 ${ym(D.month)}`;$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每月更新';$('pill').className='chip ok';
+  kpi([['失業率',f(D.u)+'%',`一年前 ${f(D.u_prev)}%`],['勞動市場水準',sg(l('level')),`動能 ${sg(l('mom'))}`],['就業警訊燈',`${on}/3`,'兩個以上是警訊'],['實質薪資年增',f(D.real,1)+'%',`名目 ${f(D.wage,1)}%`]]);
+  views(D.view,['現在','接下來','什麼會改變看法']);
+  legend('lgA',['level','mom'],[c1,c2],'長期平均');seg('ctl',n=>line('pA',D,['level','mom'],[c1,c2],n,{h:320,ref:0,unit:'',shade:D.con,aria:'勞動市場水準與動能走勢'}));
+  $('alh').textContent=on>=2?`就業警訊亮起，${on} 個燈亮`:`就業警訊沒有亮，目前 ${on} 個燈`;
+  const u=(x,v,p=1)=>x.unit=='%'?`${p?sg(v,1):v}%`:`${p?sg(v):v} 個百分點`;
+  $('lt').replaceChildren(...D.lights.map(x=>E('div',{},E('i',{class:x.on?'on':''}),E('span',{},x.n,E('br'),E('small',{text:`門檻 +${u(x,x.th,0)}，資料到 ${ym(x.m)}`})),E('b',{class:'num',text:u(x,x.v)}))));
+  const strip=()=>{const b=$('pS'),W=b.clientWidth,A=D.alarm,L=62,n=A.months.length,w=(W-L)/n,h=20,g=S('svg',{viewBox:`0 0 ${W} 108`,height:108,role:'img','aria-label':'2008 年以來三個警訊燈亮起的月份'});
+    D.lights.forEach((x,j)=>{const y=j*(h+5);g.append(S('text',{x:0,y:y+15,text:['失業率','歇業失業','失業給付'][j]}),S('rect',{x:L,y,width:W-L,height:h,fill:'var(--soft)'}));A.grid[x.id].forEach((v,i)=>{if(v)g.append(S('rect',{x:L+i*w,y,width:w+.4,height:h,fill:A.cnt[i]>1?c2:'var(--s0)'}))})});
+    A.months.forEach((m,i)=>{if(m.endsWith('-01')&&(+m.slice(0,4))%4==0)g.append(S('text',{x:L+i*w,y:92,'text-anchor':'middle',text:m.slice(0,4)}))});b.replaceChildren(g)};
+  strip();let sw=$('pS').clientWidth;new ResizeObserver(()=>{if($('pS').clientWidth!=sw){sw=$('pS').clientWidth;strip()}}).observe($('pS'));
+  $('sp').textContent='橘色是兩個以上同時亮，灰色是只有一個亮。警訊期間：'+D.alarm.spells.map(([a,z])=>a==z?ym(a):`${ym(a)}–${ym(z)}`).join('、')+'。失業給付從 2010 年起才能比較。';
+  $('bsub').textContent=`比一年前多一成以上的行業與縣市占比（%）。六個月平均，${D.breadth.ni} 個行業、${D.breadth.nc} 個縣市。`;
+  legend('lgB',['bi','bc'],[c2,c1],`行業平均 ${f(D.bavg,0)}%`);line('pB',D.breadth,['bi','bc'],[c2,c1],97,{h:260,zero:1,step:25,d:0,ref:D.bavg,aria:'失業給付增加的行業與縣市占比'});
+  const G=D.gap.series,gp=G.prod.at(-1)-100,ge=G.emp.at(-1)-100;$('gah').textContent=`製造業生產比 2021 年${gp>=0?'多':'少'} ${f(Math.abs(gp),0)}%，僱用${Math.abs(ge)<1?'幾乎沒變':(ge>0?'多 ':'少 ')+f(Math.abs(ge),0)+'%'}`;
+  legend('lgG',['prod','emp'],[c2,c1],'2021 年平均');line('pG',D.gap,['prod','emp'],[c2,c1],999,{h:260,step:10,d:0,ref:100,unit:'',aria:'製造業生產與僱用'});
+  $('pyh').textContent=`薪資只比物價多漲 ${f(D.real,1)} 個百分點`;if(D.real<0)$('pyh').textContent='薪資漲得比物價慢';
+  legend('lgP',['wage','cpi3'],[c1,'var(--s0)']);line('pP',D.pay,['wage','cpi3'],[c1,'var(--s0)'],97,{h:260,aria:'經常性薪資與 CPI 年增率'});
+  $('isub').textContent=`${ym(D.wage_month)} 與一年前比，受僱員工共${D.ind_total>=0?'增加':'減少'} ${f(Math.abs(D.ind_total)/10,1)} 萬人，${D.ind_up} 個行業增加。薪資與失業給付是近三個月。`;
+  $('ind').replaceChildren(...D.ind.map(x=>E('tr',{},E('td',{text:x.n}),E('td',{class:'n',text:sg(x.d,1)}),E('td',{class:'n',text:sg(x.w,1)}),E('td',{class:'n',text:x.ui==null?'件數少':sg(x.ui,0)}),E('td',{class:'n hs',text:x.pay.toLocaleString('en-US')}))));
+  const zb=(id,I)=>{const m=Math.max(1.5,...I.map(i=>Math.abs(i.z??0))),p=v=>50+v/m*50;$(id).replaceChildren(...I.map(i=>{const e=E('div',{class:'zr'},E('span',{text:i.n}),E('span',{class:'t'}),E('b',{class:'num',text:sg(i.z)}));if(i.z!=null)e.children[1].append(E('i',{class:i.z<0?'n':'',style:`left:${Math.min(50,p(i.z))}%;width:${Math.abs(p(i.z)-50)}%`}));e.style.gridTemplateColumns='11.5em minmax(0,1fr) 3.4em';return e}))};
+  zb('zl',D.items.level);zb('zm',D.items.mom);
+  if(D.manual.length)$('man').replaceChildren(...D.manual.map(x=>E('li',{},E('b',{text:`${x.n}　${x.v}`}),x.s+' 來源：',E('a',{href:x.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:x.src}))));else $('mans').remove();
+  $('note').append(E('p',{text:'水準與動能：概念來自堪薩斯城聯準銀行的勞動市場狀況指標。原版有 24 項，用主成分。台灣可用的項目較少，我們改用標準分數的簡單平均。水準有 6 項，取 12 個月平均。動能有 7 項，取近三個月和一年前的比較。官方還沒公布的項目沿用上一期，最多兩個月。'}),
+    E('p',{text:'就業警訊：概念來自里奇蒙聯準銀行的 SOS 指標。美國用每週資料，台灣只有每月資料，所以改成三個燈。門檻是看過 2008 年以來的資料才定的，沒有經過樣本外驗證。它確認就業已經轉壞，不能提前預警。2008 年景氣高峰在 3 月，警訊在 9 月才亮。2011 年與 2022 至 2023 年的收縮期沒有兩燈同時亮，因為那兩次失業率沒有明顯上升。'}),
+    E('p',{text:'失業給付增加的範圍：概念來自舊金山聯準銀行的勞動市場壓力指標。只算每月平均 50 件以上的行業與縣市。件數不等於人數，同一人可能申請多次。這個比率跳動很大，單月不要過度解讀。'}),
+    E('p',{text:`就業人數與受僱員工的走勢不同。就業人數來自家戶調查，受僱員工來自企業調查，兩者的涵蓋範圍與方法不一樣。更新時間 ${D.updated}。本頁為研究參考，不是投資建議。`}));
+});
+</script>
+</body>
+</html>

@@ -79,7 +79,7 @@ def main():
     G = {"製造": {"金屬機電生產": ch(grp("24 25 28 29 30 31 34")), "化學生產": ch(grp("13 15 16 17 18 19 20 21 22")), "民生生產": ch(grp("08 09 10 11 12 14 23 32 33")), "其他電子生產": ch(grp("26 27")), "企業用電": yoy(N("用電量")), "加班工時": yoy(N("加班工時"))},
          "貿易": {"非 AI 出口": yoy(exN), "非 AI 接單": yoy(sub(od, *(og[k] for k in AIOR))), "其他批發": yoy(sub(R["45_46"], R["464"])), "貨櫃量": yoy(load("port")["貨櫃量｜國際商港"])},
          "消費與服務": {"零售（扣汽機車）": yoy(sub(R["47_48"], R["484"])), "汽機車零售": yoy(R["484"]), "餐飲": yoy(R["56"]), "非製造業 NMI": {m: v - 50 for m, v in pm["NMI"].items()}},
-         "就業": {"服務業僱用": yoy(wg["受僱員工｜服務業"]), "製造業僱用": yoy(wg["受僱員工｜製造業"]), "失業率（反向）": neg(dif(N("失業率"))), "失業給付申請（反向）": neg(yoy(cl["初次核付｜合計"]))},
+         "就業": {"服務業僱用": yoy(wg["受僱員工｜服務業"]), "製造業僱用": yoy(wg["受僱員工｜製造業"]), "失業率（反向）": neg(dif(N("失業率"))), "失業給付（反向）": neg(yoy(cl["初次核付｜失業給付"]))},
          "營建": {"建築開工": yoy(N("開工樓地板"))}}
     CN = {k: v for g in G.values() for k, v in g.items()}
     A, _, sA = pc(CA, M); B, Z, sB = pc(CN, M); T, _, _ = pc({**CA, **CN}, M); A3, B3, T3 = ma(A), ma(B), ma(T)
@@ -123,12 +123,12 @@ def main():
     lead = f"非 AI 活動指數是 {b:+.2f}，半年前是 {b6:+.2f}。0 代表 2008 至 2024 年的平均。AI 指數是 {A3[now]:+.2f}，兩者差距仍然很大。"
     view = [f"非 AI 製造業生產近三個月年增 {pn:.1f}%，AI 供應鏈年增 {pa:.0f}%。非 AI 裡面差異很大：「{nm[hi[1]]}」貢獻 {hi[0]:+.1f} 個百分點，「{nm[lo[1]]}」貢獻 {lo[0]:+.1f} 個百分點。" + ("前者可能包含伺服器機殼，我們懷疑其中有 AI 需求外溢。" if hi[1] == SPILL else "")
             + f"{len(non)} 個非 AI 細業裡，{d:.0f}% 在成長。" + (f"過去非 AI 指數在相近水準時，這個比率平均是 {usual:.0f}%。" if usual else "")]
-    if b > .2 and not broad: view.append(f"我們判斷非 AI 景氣會維持在平均附近或略高，但不會變成全面復甦。理由有兩個。第一，力道集中在貿易，出口與接單是金額，含有漲價成分。第二，就業{'仍低於平均' if job < -.1 else '還沒有明顯轉強' if job < .3 else '已經跟上'}（{job:+.2f}）。最大的風險是 AI 需求轉弱，因為過去兩個指數多半同向變動。")
+    if b > .2 and not broad: view.append(f"我們判斷非 AI 景氣會維持在平均附近或略高，但不會變成全面復甦。理由有兩個。第一，力道集中在貿易，出口與接單是金額，含有漲價成分。第二，就業成長{'仍低於平均' if job < -.1 else '只在平均附近' if job < .3 else '已經跟上'}（{job:+.2f}）。最大的風險是 AI 需求轉弱，因為過去兩個指數多半同向變動。")
     elif b > .2: view.append("我們判斷非 AI 景氣會繼續擴張。成長的產業超過六成，這種復甦比較不依賴單一產業。")
     elif b < -.2: view.append(f"我們判斷台灣是兩極化的景氣。GDP 數字由 AI 撐住，多數產業感受不到。非 AI 指數近半年{dirn}。")
     else: view.append(f"非 AI 景氣接近平均，方向{dirn}。我們判斷短期沒有衰退，也沒有明顯復甦。")
     view.append(f"成長的細業占比升破 60%，代表復甦擴散，我們會更樂觀。非 AI 指數跌回 0 以下，代表景氣又只剩 AI。目前分別是 {d:.0f}% 與 {b:+.2f}。")
-    h1, lead, *view = [re.sub(r"-(?=\d)", "−", t) for t in (h1, lead, *view)]
+    h1, lead, *view = [re.sub(r"-(?=\d)", "−", re.sub(r"[+-]0\.00", "0.00", t)) for t in (h1, lead, *view)]
     r = lambda v: round(float(v), 3); hm = [pr(now, k) for k in range(11, -1, -1)]; Y2 = {c: ma(cny(yoy(i2[c]))) for c in i2 if len(c) == 2 and c.isdigit() and 8 <= int(c) <= 34}
     off = yoy(i2["C"]); tot = ch(four)
     out = dict(updated=dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), month=now, h1=h1, lead=lead, view=view, months=im, con=CON,

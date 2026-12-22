@@ -133,7 +133,7 @@
   "changed": "2026-12-22",
   "ok": true,
   "error": null,
-  "series": 2,
+  "series": 53,
   "last": "2026-10",
   "first": "2009-01",
   "added": 0,
@@ -331,6 +331,34 @@
   "series": 23,
   "last": "2026Q3",
   "first": "1983Q1",
+  "added": 0,
+  "revised": 0
+ },
+ "lfs": {
+  "name": "人力資源調查",
+  "org": "主計總處",
+  "freq": "M",
+  "checked": "2026-12-22",
+  "changed": "2026-12-22",
+  "ok": true,
+  "error": null,
+  "series": 9,
+  "last": "2026-11",
+  "first": "1978-01",
+  "added": 0,
+  "revised": 0
+ },
+ "empind": {
+  "name": "分行業受僱員工與薪資",
+  "org": "主計總處",
+  "freq": "M",
+  "checked": "2026-12-22",
+  "changed": "2026-12-22",
+  "ok": true,
+  "error": null,
+  "series": 54,
+  "last": "2026-10",
+  "first": "2000-01",
   "added": 0,
   "revised": 0
  }
