@@ -36,6 +36,15 @@ def callmkt():
             table("市場有沒有卡住", "隔夜最高與最低利率的差距。差距突然拉大，代表有銀行借不到錢。", ["月份", "隔夜", "高低差", "兩週", "日均成交"], [[m.replace("-", "/"), f"{a[m]:.3f}%", f"{rg[m]:.3f}", f"{w2[m]:.2f}%", f"{q[m] / 100:,.0f} 億"] for m in ms[:-7:-1] + ["2020-03", "2008-10"]], (1, 2, 3, 4), after=f"目前的差距比 2005 年以來 {100 - pc:.0f}% 的月份都小，市場運作正常。2008 年 10 月是 {rg['2008-10']:.2f} 個百分點。" if pc < 50 else f"目前的差距在 2005 年以來排第 {pc:.0f} 百分位。" + ("市場出現壓力。" if pc >= 90 else "")),
             f"拆款資料每個交易日一筆，央行每月公布一次，目前到 {d.replace('-', '/')}。升降息的影響要等下一次公布才看得到。"]
 
+def mktcap():
+    """股市規模：上市市值占 GDP、本益比、周轉率。做法參考 FRED 的市值占 GDP。"""
+    B = load("fscbank"); T = load("twse")["加權指數"]; me = {}; [me.__setitem__(d[:7], T[d]) for d in sorted(T)]
+    A = {m: v * 100 for m, v in B["上市股市市值占GDP比重"].items()}; ms = sorted(A); n = ms[-1]; y = pr(n); d = max(T); est = A[n] * T[d] / me[n]; k = [m for m in ms if pr(m, -12) in me and m in me]; c = float(np.corrcoef([A[m] for m in k], [me[pr(m, -12)] / me[m] - 1 for m in k])[0, 1]); md = lambda S: float(np.median([S[m] for m in S]))
+    R = [("市值占 GDP", A, "{:.0f}%"), ("本益比", B["上市本益比"], "{:.1f} 倍"), ("月周轉率", {m: v * 100 for m, v in B["上市股市周轉率"].items()}, "{:.1f}%"), ("外資持股占市值", {m: v * 100 for m, v in B["上市外資持有股票占市值比重"].items()}, "{:.1f}%")]
+    return [line("上市股票市值占 GDP", "數字越高，股市漲跌對財富與消費的影響越大。", ms, dict(cap=[A[m] for m in ms]), dict(cap="市值占 GDP"), len(ms), d=0, zero=True, step=100, after=f"金管會公布到 {n[:4]} 年 {int(n[5:])} 月。之後加權指數變動 {(T[d] / me[n] - 1) * 100:+.0f}%，用指數推估目前約 {est:.0f}%。"),
+            table("股市的規模與熱度", f"金管會，{n[:4]} 年 {int(n[5:])} 月。", ["項目", "最新", "一年前", "2016 年起中位數"], [[a, f.format(S[n]), f.format(S[y]), f.format(md(S))] for a, S, f in R], (1, 2, 3), after=f"市值占 GDP 和之後一年股價報酬的相關是 {c:+.2f}，所以不能當賣出訊號。"),
+            f"我們的用法是衡量衝擊大小：以推估的 {est:.0f}% 計算，股市每跌一成，帳面財富減少約 GDP 的 {est / 10:.0f}%，一年前是 {A[y] / 10:.0f}%。同樣的跌幅，現在對消費與信心的影響更大。"]
+
 def month(ds, x):
     g = {}
     for a, b in zip(ds, x):
@@ -131,7 +140,7 @@ def main():
     ms = sorted(sm); out = dict(updated=dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), date=d[-1], month=last, now=now_m, h1=mn(h1), lead=mn(lead), view=[mn(t) for t in view], con=CON, tight=TIGHT, stress=r(s, 0), level=lv, rank=r(rank, 0), fci=r(f0), fci2=r(f2), fci_word=fw, jump=r((jump < dv).mean() * 100, 0), dp={k: r(v) for k, v in dp.items()}, hike=r(hike),
         parts=[dict(n=nm[k], v=r(A[k][-1], 0), raw=mn(raw[k])) for k in A], groups={k: r(v[-1], 0) for k, v in grp.items()}, gnow={k: r(gg[k][now_m]) for k in gg}, gold={k: r(gg[k][pr(now_m, 2)]) for k in gg},
         s=dict(months=ms, series=dict(stress=[r(sm[m], 1) for m in ms])), f=dict(months=fms, series=dict(fci=[r(full[m]) for m in fms])), events=events, after=after, auc=[r(auc(sm)), r(auc({m: v for m, v in month(d, A["dd"]).items() if m >= "2008-04"}))], use=use, cmp=cmp_, ai6=r(corr(fci, ai, 6)), rmse=[r(x) for x in rm], price=price, loans=vol_, margin=margin, index=r(P[-1], 0), dd=r(dd[-1], 1), vol=r(vol[-1], 0), rate=rate, fc=fc)
-    out["ex"] = clean(callmkt())
+    out["ex"] = clean(callmkt()); out["ex2"] = clean(mktcap())
     json.dump(out, open("data/finance.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(h1, lead, *view, sep="\n"); print({k: out[k] for k in out if k not in ("s", "f", "view", "fc", "con")}); print(fc)
 

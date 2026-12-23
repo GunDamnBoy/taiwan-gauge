@@ -69,7 +69,7 @@ def cci_rows(t, D):
     for m in re.finditer(r"^\s*(\d{2,3})\s*/\s*(\d{1,2})((?:\s+-?\d+\.?\d*){7,10})\s*$", t, re.M): D.setdefault(f"{int(m[1]) + 1911}-{int(m[2]):02d}", []).append([float(x) for x in m[3].split()][:7])
 def cci_out(D):
     for p, V in sorted(D.items()):
-        v = min(V, key=lambda v: abs(v[0] - sum(v[1:]) / 6))
+        v = min(V, key=lambda v: (-V.count(v), V.index(v)))   # 先看多數報告的寫法，再看最早的報告，也就是當月那一份
         for n, x in zip(("總指數", "國內物價水準", "家庭經濟狀況", "國內經濟景氣", "就業機會", "投資股票時機", "購買耐久財時機"), v): yield n, p, x
 
 def s_cci():
@@ -84,6 +84,7 @@ def s_cci():
             h.write(get(base + f)); h.flush()
             with pdfplumber.open(h.name) as pdf: t = "\n".join(p.extract_text() or "" for p in pdf.pages[:14])
         cci_rows(t, D)
+    if len(have) > 100: D = {p: D[p] for p in sorted(D)[-2:]}   # 平常只收最近兩個月。去年同月那一列偶有誤植，不拿來改舊數字
     yield from cci_out(D)
 
 def s_pmiind():
@@ -205,11 +206,12 @@ def s_npl():
     for (k, p), v in S.items(): yield f"年底逾放比｜{k}", p, round(sum(a * b for a, b in v) / sum(a for a, _ in v) * 100, 4)
 
 NS = "https://nstatdb.dgbas.gov.tw/dgbasall/webMain.aspx?"
-def nstat(funid):
-    """主計總處總體統計資料庫。先讀表格設定，再下載整張表的 CSV。產出 (欄名, 期別, 數值)，欄名去掉空白。年資料列略過。"""
-    c = json.loads(get(f"{NS}sys=212&x=2100&funid={funid}").decode("utf-8-sig")); c = c[0] if isinstance(c, list) else c
+BK = "https://survey.banking.gov.tw/statis/webMain.aspx?"
+def nstat(funid, base=NS, cod=None):
+    """主計總處總體統計資料庫，銀行局也用同一套系統。先讀表格設定，再下載整張表的 CSV。產出 (欄名, 期別, 數值)，欄名去掉空白。年資料列略過。cod 是複分類的「起點,個數」，不給就全部。"""
+    c = json.loads(get(f"{base}sys=212&x=2100&funid={funid}").decode("utf-8-sig")); c = c[0] if isinstance(c, list) else c
     n, a, b = (len(c.get(k) or []) for k in ("fldName", "codName0", "codName1")); al = lambda k: f"0,{k}" if k else ""
-    R = [r for r in csv.reader(io.StringIO(get(f"{NS}sys=220&funid={funid}&outmode=12&outkind=1&ymf={c['minym']}&ymt={c['maxym']}&fldspc={al(n)}&codspc0={al(a)}&codspc1={al(b)}&cycle={ {41: 1, 42: 2}.get(c['cycleDef'], c['cycleDef']) }&compmode=0").decode("utf-8-sig"))) if r]
+    R = [r for r in csv.reader(io.StringIO(get(f"{base}sys=220&funid={funid}&outmode=12&outkind=1&ymf={c['minym']}&ymt={c['maxym']}&fldspc={al(n)}&codspc0={cod or al(a)}&codspc1={al(b)}&cycle={ {41: 1, 42: 2}.get(c['cycleDef'], c['cycleDef']) }&compmode=0").decode("utf-8-sig"))) if r]
     H = [re.sub(r"\s", "", h) for h in R[0]]; ok = 0
     for r in R[1:]:
         m = re.match(r"(\d+)年\s*(\d+)月", r[0])
@@ -218,6 +220,40 @@ def nstat(funid):
             v = num(v.strip())
             if v is not None: ok += 1; yield h, f"{int(m[1]) + 1911}-{int(m[2]):02d}", v
     if ok < 100: raise RuntimeError(f"{funid} 只有 {ok} 筆")
+
+def s_cardbk():
+    """信用卡業務（銀行局統計資料庫）：全體發卡機構合計。金額單位百萬元。"""
+    for h, p, v in nstat("i08", BK, "0,1"): yield re.sub(r"\(.*?\)", "", h.split("/")[0]), p, v
+
+def s_fscbank():
+    """金管會金融市場統計指標。數字寫在網頁內嵌的資料裡：銀行局一組（年月是民國五碼），證期局一組。"""
+    t = get("https://stat.fsc.gov.tw/competitivenessinfo").decode("utf-8", "replace"); n = 0
+    for o in re.findall(r'\{"[^{}]*"年月":[^{}]*\}', t):
+        d = json.loads(re.sub(r':(-?)\.(\d)', r':\g<1>0.\2', o)); ym = str(d.pop("年月")); p = f"{int(ym[:-2]) + 1911}-{ym[-2:]}"
+        for k, v in d.items():
+            v = num(v) if v is not None else None
+            if v is not None and not k.startswith(("保險", "信用卡")): n += 1; yield re.sub(r"\s*[(（]單位.*?[)）]", "", k), p, v
+    if n < 1000: raise RuntimeError(f"只有 {n} 筆")
+
+QS = {"物價水準": "物價", "家庭經濟狀況": "家庭經濟", "經濟景氣": "景氣", "就業機會": "就業", "投資股票": "股票", "耐久性": "耐久財", "房地產": "房地產"}
+def cci_dist(t, prev=False):
+    """從調查報告全文讀出七題的作答比例。表頭有上月與本月兩欄，平常取本月；prev 取上月，用來補缺漏的月份。"""
+    import unicodedata; t = unicodedata.normalize("NFKC", t); W = {}   # 部分報告混用相容字，要先統一
+    for m in re.finditer(r"(\d{2,3})/(\d{1,2})\s+(\d{2,3})/(\d{1,2})\s+\+/-[^\n]*\n((?:[ \t]*\S*[ \t]+-?[\d.]+%[^\n]*\n|[ \t]*\n)+)", t):
+        i = t.rfind("請問", 0, m.start()); q = re.sub(r"\s", "", t[i:m.start()]) if i >= 0 and m.start() - i < 260 else ""
+        k = next((b for a, b in QS.items() if a in q), None)
+        if k:
+            for a, u, v in re.findall(r"^\s*(\S+)\s+(-?[\d.]+)%\s+([\d.]+)%", m[5], re.M): W.setdefault((f"{k}｜{'很好' if a == '很多' else a}", f"{int(m[1 if prev else 3]) + 1911}-{int(m[2 if prev else 4]):02d}"), float(u if prev else v))
+    for (k, p), v in W.items(): yield k, p, v
+
+def s_ccidist():
+    """中央大學消費者信心調查的作答比例。歷史檔已存，平常只讀最新一份 PDF。"""
+    import pdfplumber
+    base = "https://rcted.ncu.edu.tw/"; f = sorted(set(re.findall(r'cci/cci_\d+\.pdf', post(base + "cci.asp", "cci_year=").decode("utf-8", "replace"))))[-1]
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as h:
+        h.write(get(base + f)); h.flush()
+        with pdfplumber.open(h.name) as pdf: t = "\n".join(p.extract_text() or "" for p in pdf.pages)
+    yield from cci_dist(t)
 
 def s_jobserv():
     """公立就業服務機構的求職與求才（勞動部）。"""
@@ -249,6 +285,9 @@ def s_cpisa():
                 if isinstance(v, float) and v > 0: yield "總指數（季調）", f"{int(y) + 1911}-{j:02d}", round(v, 2)
 
 MORE = {
+ "cardbk":  ("信用卡業務（逾期、轉銷、循環餘額）", "金管會銀行局", "M", s_cardbk),
+ "fscbank": ("銀行資本、獲利與股市規模", "金管會", "M", s_fscbank),
+ "ccidist": ("消費者信心調查作答比例", "中央大學", "M", s_ccidist),
  "jobserv": ("求職、求才與求供倍數", "勞動部，經主計總處", "M", s_jobserv),
  "hours":   ("受僱員工每人每月工時", "主計總處", "M", s_hours),
  "ulc":     ("勞動生產力與單位產出勞動成本", "主計總處", "M", s_ulc),
@@ -262,7 +301,6 @@ MORE = {
  "firms":   ("公司與商業的新設、解散家數", "經濟部商業發展署", "M", s_firms),
  "npl":     ("銀行逾放比、中小企業放款與各類貸款逾放比", "金管會、聯徵中心", "M", s_npl),
  "housetw": ("全國與六都住宅價格、房貸負擔率（每季人工讀取）", "內政部", "Q", s_housetw),
- "cardfsc": ("信用卡逾期比率（每月人工讀取）", "金管會", "M", lambda: manual("cardfsc")),
  "cbccard": ("信用卡簽帳與循環信用餘額", "央行", "M", s_cbccard),
  "vacancy": ("職缺數與職缺率", "主計總處", "S", s_vacancy),
  "jcic":    ("信用卡循環信用與房貸", "聯徵中心", "M", s_jcic),

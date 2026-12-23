@@ -583,7 +583,8 @@
   "last": "2026-11",
   "first": "2016-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "changed": "2026-12-23"
  },
  "pmiind": {
   "name": "六大產業 PMI",
@@ -746,20 +747,6 @@
   "series": 21,
   "last": "2026Q2",
   "first": "2012Q3",
-  "added": 0,
-  "revised": 0
- },
- "cardfsc": {
-  "name": "信用卡逾期比率（每月人工讀取）",
-  "org": "金管會",
-  "freq": "M",
-  "checked": "2026-12-23",
-  "changed": "2026-12-23",
-  "ok": true,
-  "error": null,
-  "series": 5,
-  "last": "2026-10",
-  "first": "2024-05",
   "added": 0,
   "revised": 0
  },
@@ -943,6 +930,48 @@
   "last": "2026-11",
   "first": "1959-01",
   "added": 0,
+  "revised": 0
+ },
+ "ccidist": {
+  "name": "消費者信心調查作答比例",
+  "org": "中央大學",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 38,
+  "last": "2026-11",
+  "first": "2017-01",
+  "added": 0,
+  "revised": 0
+ },
+ "cardbk": {
+  "name": "信用卡業務（逾期、轉銷、循環餘額）",
+  "org": "金管會銀行局",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 13,
+  "last": "2026-10",
+  "first": "2006-01",
+  "added": 0,
+  "revised": 0
+ },
+ "fscbank": {
+  "name": "銀行資本、獲利與股市規模",
+  "org": "金管會",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 31,
+  "last": "2026-10",
+  "first": "2014-01",
+  "added": 3768,
   "revised": 0
  }
 }

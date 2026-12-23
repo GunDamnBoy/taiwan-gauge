@@ -53,7 +53,7 @@
 <script>
 nav('finance');
 load('data/finance.json',D=>{
-  if(D.ex){const B=D.ex.slice(0,2).map((b,i)=>block(b,'x'+i));$('ex').append(E('section',{class:'band'},E('div',{class:'wrap'},E('div',{class:'duo'},B[0][0],B[1][0]),E('p',{class:'note',style:'margin-top:14px',text:D.ex[2]}))));B.forEach(b=>b[1]&&b[1]())}
+  [D.ex2,D.ex].forEach((X,j)=>{if(!X)return;const B=X.slice(0,2).map((b,i)=>block(b,'x'+j+i));$('ex').append(E('section',{class:'band'},E('div',{class:'wrap'},E('div',{class:'duo'},B[0][0],B[1][0]),E('p',{class:'note',style:'margin-top:14px',text:X[2]}))));B.forEach(b=>b[1]&&b[1]())});
   const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`,mm=m=>m.length>7?md(m):`${+m.slice(5)} 月`,c=v=>v.toLocaleString('en-US');
   $('mo').textContent=D.date.replaceAll('-','/');$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每日更新';$('pill').className='chip ok';
   kpi([['金融壓力指數',f(D.stress,0),`${D.level}，比 ${f(D.rank,0)}% 的日子高`],['金融情勢指數',sg(D.fci),`兩個月前 ${sg(D.fci2)}，正值偏緊`],['加權指數離高點',sg(D.dd,1)+'%',`收盤 ${c(D.index)}`],['央行重貼現率',f(D.rate,3)+'%',`一年前 ${f(D.price[0].p,3)}%`]]);
