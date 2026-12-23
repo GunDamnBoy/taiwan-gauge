@@ -539,9 +539,9 @@
   "ok": true,
   "error": null,
   "series": 2,
-  "last": "2026-12-22",
+  "last": "2026-12-23",
   "first": "2011-01-01",
-  "added": 0,
+  "added": 2,
   "revised": 0
  },
  "mrt": {
@@ -654,7 +654,7 @@
   "last": "2026-12-23",
   "first": "2026-12-23",
   "added": 0,
-  "revised": 1
+  "revised": 2
  },
  "jcic": {
   "name": "信用卡循環信用與房貸",
@@ -1083,7 +1083,7 @@
   "series": 229,
   "last": "2026-11",
   "first": "2016-01",
-  "added": 21133,
+  "added": 0,
   "revised": 0
  },
  "entsale": {
@@ -1097,7 +1097,7 @@
   "series": 16,
   "last": "2026-10",
   "first": "2013-01",
-  "added": 2656,
+  "added": 0,
   "revised": 0
  },
  "tax": {
@@ -1107,7 +1107,7 @@
   "checked": "2026-12-23",
   "ok": true,
   "error": null,
-  "added": 2586,
+  "added": 0,
   "revised": 0,
   "changed": "2026-12-23",
   "series": 6,
@@ -1125,7 +1125,7 @@
   "series": 3,
   "last": "2026-10",
   "first": "1987-05",
-  "added": 1331,
+  "added": 0,
   "revised": 0
  },
  "listrev": {
@@ -1135,7 +1135,7 @@
   "checked": "2026-12-23",
   "ok": true,
   "error": null,
-  "added": 7960,
+  "added": 0,
   "revised": 0,
   "changed": "2026-12-23",
   "series": 7960,
