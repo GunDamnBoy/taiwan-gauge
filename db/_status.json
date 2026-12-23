@@ -776,5 +776,33 @@
   "first": "1991-12",
   "added": 1088,
   "revised": 0
+ },
+ "mortgage": {
+  "name": "房貸與建築貸款逾放（每月人工讀取）",
+  "org": "金管會",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 4,
+  "last": "2026-10",
+  "first": "2021-01",
+  "added": 280,
+  "revised": 0
+ },
+ "npl": {
+  "name": "銀行逾放比與各類貸款逾放比",
+  "org": "金管會、聯徵中心",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 7,
+  "last": "2026-10",
+  "first": "2014-01",
+  "added": 333,
+  "revised": 0
  }
 }

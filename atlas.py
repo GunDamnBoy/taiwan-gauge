@@ -4,7 +4,7 @@ from growth import code, load, pr, yoy
 from page import emit, r, qb
 
 def main():
-    L = {k: load(k) for k in "exports orders ip retail pmi ndc lfs wages empind cpi cpisp money bond policy twse fx loans m2 newloan imports gdpexp claims card port upprice tpehouse gscpi cci lend housetw cbccard".split()}; ip, rt = code(L["ip"]), code(L["retail"])
+    L = {k: load(k) for k in "exports orders ip retail pmi ndc lfs wages empind cpi cpisp money bond policy twse fx loans m2 newloan imports gdpexp claims card port upprice tpehouse gscpi cci lend housetw cbccard mortgage".split()}; ip, rt = code(L["ip"]), code(L["retail"])
     def mon(S): o = {}; [o.setdefault(d[:7], []).append(v) for d, v in S.items()]; return {m: float(np.mean(v)) for m, v in o.items()}
     pol = L["policy"]["重貼現率"]; pk = sorted(pol); from finance import RATE; pol = {**pol, **RATE}; pk = sorted(pol); ms = [m for m in sorted(L["lfs"]["失業率"]) if m >= "2005"]; ms += [m for m in [pr(ms[-1], -1)] if max(pk) <= m + "-31" and max(L["twse"]["加權指數"])[:7] >= m]; pm = {m: pol[max(d for d in pk if d <= m + "-31")] for m in ms}; tb = L["exports"]["總計"]; ti = L["imports"]["總計"]
     G = [("景氣", [("GDP 年增率", L["gdpexp"]["實質年增｜GDP"], "%", 1), ("民間消費年增率", L["gdpexp"]["實質年增｜民間消費"], "%", 1), ("固定投資年增率", L["gdpexp"]["實質年增｜固定資本形成"], "%", 1), ("製造業生產年增率", yoy(ip["C"]), "%", 1), ("零售營業額年增率", yoy(rt["47_48"]), "%", 1), ("餐飲營業額年增率", yoy(rt["56"]), "%", 1), ("製造業 PMI", L["pmi"]["PMI"], "", 1), ("非製造業 NMI", L["pmi"]["NMI"], "", 1)]),
@@ -12,7 +12,7 @@ def main():
          ("就業與薪資", [("失業率", L["lfs"]["失業率"], "%", 2), ("就業人數年增率", yoy(L["lfs"]["就業人數"]), "%", 2), ("受僱員工年增率", yoy(L["wages"]["受僱員工｜工業及服務業"]), "%", 2), ("經常性薪資年增率", yoy(L["wages"]["經常性薪資｜工業及服務業"]), "%", 1), ("失業給付初次核付", L["claims"]["初次核付｜失業給付"], " 件", 0)]),
          ("物價", [("CPI 年增率", yoy(L["cpi"]["總指數"]), "%", 2), ("核心 CPI 年增率", yoy(next(v for n, v in L["cpisp"].items() if "即核心物價" in n and "年增" not in n)), "%", 2), ("房租年增率", yoy(L["cpi"]["1.房租"]), "%", 2), ("外食費年增率", yoy(L["cpi"]["17.外食費"]), "%", 2), ("進口物價年增率", yoy(L["upprice"]["進口｜總指數"]), "%", 1)]),
          ("金融", [("重貼現率", pm, "%", 3), ("十年期公債", L["bond"]["十年期政府公債次級市場利率(%)"], "%", 2), ("商業本票 31–90 天", L["money"]["商業本票-次級市場-31-90天(%)"], "%", 2), ("加權指數（月均）", mon(L["twse"]["加權指數"]), "", 0), ("新台幣兌美元（月均）", mon(L["fx"]["NTD/USD"]), "", 2), ("M1B 年增率", yoy(L["m2"]["M1B"]), "%", 1), ("M2 年增率", yoy(L["m2"]["M2"]), "%", 1), ("銀行放款年增率", yoy(L["lend"]["放款合計"]), "%", 1)]),
-         ("家庭與房市", [("房貸年增率", L["loans"]["消費者貸款-購置住宅貸款-年增率"], "%", 1), ("新承做房貸利率", L["newloan"]["購屋貸款-利率"], "%", 2), ("全國房價年增率", {q: (v / L["housetw"]["全國"][qb(q, 4)] - 1) * 100 for q, v in L["housetw"]["全國"].items() if qb(q, 4) in L["housetw"]["全國"]}, "%", 1), ("臺北市房價年增率", yoy(L["tpehouse"]["房價指數｜全市"]), "%", 1), ("循環信用餘額年增率", yoy(L["cbccard"]["循環信用餘額"]), "%", 1), ("信用卡簽帳年增率", yoy(L["card"]["簽帳金額"]), "%", 1), ("消費者信心指數", L["cci"]["總指數"], "", 1)])]
+         ("家庭與房市", [("房貸年增率", L["loans"]["消費者貸款-購置住宅貸款-年增率"], "%", 1), ("新承做房貸利率", L["newloan"]["購屋貸款-利率"], "%", 2), ("全國房價年增率", {q: (v / L["housetw"]["全國"][qb(q, 4)] - 1) * 100 for q, v in L["housetw"]["全國"].items() if qb(q, 4) in L["housetw"]["全國"]}, "%", 1), ("臺北市房價年增率", yoy(L["tpehouse"]["房價指數｜全市"]), "%", 1), ("房貸逾放比", {m: L["mortgage"]["房貸逾放"][m] / v * 100 for m, v in L["mortgage"]["房貸餘額"].items()}, "%", 3), ("循環信用餘額年增率", yoy(L["cbccard"]["循環信用餘額"]), "%", 1), ("信用卡簽帳年增率", yoy(L["card"]["簽帳金額"]), "%", 1), ("消費者信心指數", L["cci"]["總指數"], "", 1)])]
     out, up = [], 0
     for g, S in G:
         rows = []

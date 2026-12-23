@@ -169,7 +169,19 @@ def s_cbccard():
     """央行：信用卡業務統計，單位百萬元。"""
     yield from wide(get(CBC + "EG02M01.csv"), {"簽帳金額-合計-原始值": "簽帳金額", "循環信用餘額-原始值": "循環信用餘額", "預借現金金額-合計-原始值": "預借現金金額"})
 
+def s_npl():
+    """金管會統計介面：本國銀行全體逾放比與備抵呆帳覆蓋率。聯徵中心：各類個人貸款的年底逾放比（餘額加權）。"""
+    J = json.loads(get("https://stat.fsc.gov.tw/api/v1/public/datasets")); i = next(d["id"] for d in J if d["name"] == "金融競爭力_銀行局"); R = rows_csv(get(f"https://stat.fsc.gov.tw/api/v1/public/datasets/{i}/export")); h = R[0]
+    for n, c in (("全體逾放比", "本國銀行逾放比率"), ("備抵呆帳覆蓋率", "本國銀行備抵呆帳覆蓋率")):
+        for r in R[1:]: yield n, period(r[h.index("年月")], True), num(r[h.index(c)])
+    S = {}
+    for r in rows_csv(get(JC + "NPL_1_63.csv")):
+        if len(r) > 10 and r[0].isdigit() and num(r[9]) is not None and num(r[10]) is not None: S.setdefault((r[4].split(".")[-1], f"{r[0]}-{int(r[1]):02d}"), []).append((num(r[9]), num(r[10])))
+    for (k, p), v in S.items(): yield f"年底逾放比｜{k}", p, round(sum(a * b for a, b in v) / sum(a for a, _ in v) * 100, 4)
+
 MORE = {
+ "mortgage": ("房貸與建築貸款逾放（每月人工讀取）", "金管會", "M", lambda: manual("mortgage")),
+ "npl":     ("銀行逾放比與各類貸款逾放比", "金管會、聯徵中心", "M", s_npl),
  "housetw": ("全國與六都住宅價格、房貸負擔率（每季人工讀取）", "內政部", "Q", s_housetw),
  "cardfsc": ("信用卡逾期比率（每月人工讀取）", "金管會", "M", lambda: manual("cardfsc")),
  "cbccard": ("信用卡簽帳與循環信用餘額", "央行", "M", s_cbccard),
