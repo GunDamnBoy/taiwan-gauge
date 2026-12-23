@@ -11,7 +11,8 @@
   "last": "2026-10",
   "first": "1982-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "pmi": {
   "name": "採購經理人指數",
@@ -25,7 +26,8 @@
   "last": "2026-11",
   "first": "2012-07",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "cpi": {
   "name": "CPI 分類指數",
@@ -39,7 +41,8 @@
   "last": "2026-11",
   "first": "1981-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "cpisp": {
   "name": "CPI 特殊分類（含核心）",
@@ -53,7 +56,8 @@
   "last": "2026-11",
   "first": "1981-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "gdp": {
   "name": "國民所得常用資料",
@@ -67,7 +71,8 @@
   "last": "2026Q3",
   "first": "1961Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "wages": {
   "name": "薪資與受僱員工",
@@ -81,7 +86,8 @@
   "last": "2026-10",
   "first": "1980-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "orders": {
   "name": "外銷訂單",
@@ -95,35 +101,38 @@
   "last": "2026-11",
   "first": "1984-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "ip": {
   "name": "工業生產指數（分業）",
   "org": "經濟部",
   "freq": "M",
   "checked": "2026-12-23",
-  "changed": "2026-12-22",
+  "changed": "2026-12-23",
   "ok": true,
   "error": null,
   "series": 42,
-  "last": "2026-10",
+  "last": "2026-11",
   "first": "2000-01",
-  "added": 0,
-  "revised": 0
+  "added": 40,
+  "revised": 0,
+  "late": false
  },
  "retail": {
   "name": "批發零售餐飲營業額",
   "org": "經濟部",
   "freq": "M",
   "checked": "2026-12-23",
-  "changed": "2026-12-22",
+  "changed": "2026-12-23",
   "ok": true,
   "error": null,
   "series": 38,
-  "last": "2026-10",
+  "last": "2026-11",
   "first": "1999-01",
-  "added": 0,
-  "revised": 0
+  "added": 38,
+  "revised": 0,
+  "late": false
  },
  "claims": {
   "name": "就業保險初次核付",
@@ -137,7 +146,8 @@
   "last": "2026-10",
   "first": "2009-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "money": {
   "name": "貨幣市場利率",
@@ -151,7 +161,8 @@
   "last": "2026-10",
   "first": "1987-05",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "bond": {
   "name": "資本市場利率",
@@ -165,7 +176,8 @@
   "last": "2026-10",
   "first": "1987-05",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "call": {
   "name": "隔夜拆款利率（日）",
@@ -179,21 +191,23 @@
   "last": "2026-10-30",
   "first": "2005-01-03",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "fx": {
   "name": "新台幣兌美元收盤",
   "org": "央行",
   "freq": "D",
   "checked": "2026-12-23",
-  "changed": "2026-12-22",
+  "changed": "2026-12-23",
   "ok": true,
   "error": null,
   "series": 1,
-  "last": "2026-12-22",
+  "last": "2026-12-23",
   "first": "2008-01-02",
-  "added": 0,
-  "revised": 0
+  "added": 1,
+  "revised": 0,
+  "late": false
  },
  "loans": {
   "name": "消費者與建築貸款",
@@ -207,7 +221,8 @@
   "last": "2026-10",
   "first": "1988-07",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "newloan": {
   "name": "五大銀行新承做放款",
@@ -221,7 +236,8 @@
   "last": "2026-10",
   "first": "1997-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "reserve": {
   "name": "金融機構準備金",
@@ -235,7 +251,8 @@
   "last": "2026-10",
   "first": "1987-05",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "card": {
   "name": "信用卡簽帳",
@@ -249,7 +266,8 @@
   "last": "2026-09",
   "first": "2014-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "port": {
   "name": "國際商港貨櫃量",
@@ -263,7 +281,8 @@
   "last": "2026-10",
   "first": "2001-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "items": {
   "name": "CPI 查價項目（368 項）",
@@ -290,7 +309,8 @@
   "last": "2026-10",
   "first": "2000-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "ordergoods": {
   "name": "外銷訂單（分貨品）",
@@ -304,7 +324,8 @@
   "last": "2026-11",
   "first": "1984-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "exports": {
   "name": "出口（主要貨品）",
@@ -318,7 +339,8 @@
   "last": "2026-11",
   "first": "2001-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "gdpind": {
   "name": "GDP 貢獻度（分行業）",
@@ -332,7 +354,8 @@
   "last": "2026Q3",
   "first": "1983Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "lfs": {
   "name": "人力資源調查",
@@ -346,7 +369,8 @@
   "last": "2026-11",
   "first": "1978-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "empind": {
   "name": "分行業受僱員工與薪資",
@@ -360,7 +384,8 @@
   "last": "2026-10",
   "first": "2000-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "imports": {
   "name": "進口（主要貨品）",
@@ -374,7 +399,8 @@
   "last": "2026-11",
   "first": "2001-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "tprice": {
   "name": "進出口物價",
@@ -388,7 +414,8 @@
   "last": "2026-11",
   "first": "1981-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "gdpexp": {
   "name": "GDP 支出面",
@@ -402,7 +429,8 @@
   "last": "2026Q3",
   "first": "1981Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "twse": {
   "name": "加權指數（日）",
@@ -416,7 +444,8 @@
   "last": "2026-12-23",
   "first": "2007-01-02",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "policy": {
   "name": "央行政策利率",
@@ -430,7 +459,8 @@
   "last": "2024-03-22",
   "first": "1989-04-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "bounce": {
   "name": "退票",
@@ -444,7 +474,8 @@
   "last": "2026-10",
   "first": "1987-12",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "lend": {
   "name": "銀行放款（部門別）",
@@ -458,7 +489,8 @@
   "last": "2026-10",
   "first": "1997-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "m2": {
   "name": "貨幣總計數",
@@ -472,7 +504,8 @@
   "last": "2026-10",
   "first": "1987-05",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "margind": {
   "name": "上市融資張數（日）",
@@ -485,8 +518,9 @@
   "series": 1,
   "last": "2026-12-22",
   "first": "2025-01-22",
-  "added": 2,
-  "revised": 0
+  "added": 0,
+  "revised": 0,
+  "late": false
  },
  "oil": {
   "name": "油品零售牌價",
@@ -500,7 +534,8 @@
   "last": "2026-12-21",
   "first": "1999-01-06",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "power": {
   "name": "每日尖峰負載（人工補抓）",
@@ -522,13 +557,14 @@
   "freq": "M",
   "checked": "2026-12-23",
   "changed": "2026-12-23",
-  "ok": true,
-  "error": null,
+  "ok": false,
+  "error": "RuntimeError: 抓取失敗 curl=22 bytes=0",
   "series": 1,
   "last": "2026-11",
   "first": "1985-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "produce": {
   "name": "北農批發均價（日）",
@@ -542,7 +578,8 @@
   "last": "2026-12-23",
   "first": "2011-01-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "mrt": {
   "name": "臺北捷運日運量",
@@ -556,7 +593,8 @@
   "last": "2026-11-30",
   "first": "2015-01-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "txo": {
   "name": "臺指選擇權隱含機率",
@@ -570,7 +608,8 @@
   "last": "2026-12-23",
   "first": "2010-01-29",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "cci": {
   "name": "消費者信心指數",
@@ -584,7 +623,8 @@
   "first": "2016-01",
   "added": 0,
   "revised": 0,
-  "changed": "2026-12-23"
+  "changed": "2026-12-23",
+  "late": false
  },
  "pmiind": {
   "name": "六大產業 PMI",
@@ -598,7 +638,8 @@
   "last": "2026-11",
   "first": "2024-03",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "ccat": {
   "name": "中國景氣追蹤",
@@ -612,7 +653,8 @@
   "last": "2025Q4",
   "first": "2000Q4",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "gscpi": {
   "name": "全球供應鏈壓力指數",
@@ -626,7 +668,8 @@
   "last": "2026-11",
   "first": "1998-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "igrea": {
   "name": "全球實質經濟活動指數",
@@ -640,7 +683,8 @@
   "last": "2026-11",
   "first": "1968-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "news": {
   "name": "財經新聞標題語氣",
@@ -654,7 +698,8 @@
   "last": "2026-12-23",
   "first": "2026-12-23",
   "added": 0,
-  "revised": 3
+  "revised": 3,
+  "late": false
  },
  "jcic": {
   "name": "信用卡循環信用與房貸",
@@ -667,7 +712,8 @@
   "last": "2026-07",
   "first": "2012-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "tpehouse": {
   "name": "臺北市房價與租金指數",
@@ -681,7 +727,8 @@
   "first": "2012-08",
   "added": 0,
   "revised": 0,
-  "changed": "2026-12-23"
+  "changed": "2026-12-23",
+  "late": false
  },
  "pce": {
   "name": "民間消費（分類）",
@@ -694,7 +741,8 @@
   "last": "2026Q3",
   "first": "1981Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "upprice": {
   "name": "進口與內銷品物價",
@@ -707,7 +755,8 @@
   "last": "2026-11",
   "first": "1981-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "cbctext": {
   "name": "央行決議用詞次數",
@@ -721,7 +770,8 @@
   "last": "2026-12-17",
   "first": "2000-03-23",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "vacancy": {
   "name": "職缺數與職缺率",
@@ -735,7 +785,8 @@
   "last": "2024-11",
   "first": "1997-02",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "housetw": {
   "name": "全國與六都住宅價格、房貸負擔率（每季人工讀取）",
@@ -749,7 +800,8 @@
   "last": "2026Q2",
   "first": "2012Q3",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "cbccard": {
   "name": "信用卡簽帳與循環信用餘額",
@@ -763,7 +815,8 @@
   "last": "2026-09",
   "first": "1991-12",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "mortgage": {
   "name": "房貸與建築貸款逾放（每月人工讀取）",
@@ -777,7 +830,8 @@
   "last": "2026-10",
   "first": "2021-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "npl": {
   "name": "銀行逾放比、中小企業放款與各類貸款逾放比",
@@ -791,7 +845,8 @@
   "last": "2026-10",
   "first": "2014-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "callx": {
   "name": "拆款利率區間與成交金額（日）",
@@ -805,7 +860,8 @@
   "last": "2026-10-30",
   "first": "2005-01-03",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "capex": {
   "name": "製造業營業額與固定資產增購",
@@ -819,7 +875,8 @@
   "last": "2026Q3",
   "first": "2003Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "firms": {
   "name": "公司與商業的新設、解散家數",
@@ -833,7 +890,8 @@
   "last": "2026-10",
   "first": "2010-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "gdpsa": {
   "name": "季節調整後實質 GDP",
@@ -847,7 +905,8 @@
   "last": "2026Q3",
   "first": "1982Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "ipsa": {
   "name": "季節調整後製造業生產指數",
@@ -858,10 +917,11 @@
   "ok": true,
   "error": null,
   "series": 32,
-  "last": "2026-10",
+  "last": "2026-11",
   "first": "1982-01",
-  "added": 0,
-  "revised": 0
+  "added": 1,
+  "revised": 0,
+  "late": false
  },
  "jobserv": {
   "name": "求職、求才與求供倍數",
@@ -875,7 +935,8 @@
   "last": "2026-11",
   "first": "2003-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "hours": {
   "name": "受僱員工每人每月工時",
@@ -889,7 +950,8 @@
   "last": "2026-10",
   "first": "1973-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "ulc": {
   "name": "勞動生產力與單位產出勞動成本",
@@ -903,7 +965,8 @@
   "last": "2026-10",
   "first": "1982-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "leave": {
   "name": "減班休息",
@@ -917,7 +980,8 @@
   "last": "2026-12",
   "first": "2009-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "cpisa": {
   "name": "季節調整後 CPI",
@@ -931,7 +995,8 @@
   "last": "2026-11",
   "first": "1959-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "ccidist": {
   "name": "消費者信心調查作答比例",
@@ -945,7 +1010,8 @@
   "last": "2026-11",
   "first": "2017-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "cardbk": {
   "name": "信用卡業務（逾期、轉銷、循環餘額）",
@@ -959,7 +1025,8 @@
   "last": "2026-10",
   "first": "2006-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "fscbank": {
   "name": "銀行資本、獲利與股市規模",
@@ -973,7 +1040,8 @@
   "last": "2026-10",
   "first": "2014-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "jcicq": {
   "name": "新增房貸季統計與年收入",
@@ -987,7 +1055,8 @@
   "last": "2026Q3",
   "first": "2009Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "debtx": {
   "name": "同時有房貸與信貸、車貸的人數",
@@ -1001,7 +1070,8 @@
   "last": "2026-07",
   "first": "2012-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "laborins": {
   "name": "勞退與勞保人數",
@@ -1015,7 +1085,8 @@
   "last": "2026-10",
   "first": "1999-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "itrev": {
   "name": "電腦及資訊服務業營業額",
@@ -1029,7 +1100,8 @@
   "last": "2026Q3",
   "first": "2001Q1",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "einv": {
   "name": "電子發票張數",
@@ -1043,7 +1115,8 @@
   "last": "2026-11",
   "first": "2014-10",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "corpbond": {
   "name": "新發行公司債利率（依信評）",
@@ -1057,7 +1130,8 @@
   "last": "2026-12",
   "first": "2013-07",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "bondiss": {
   "name": "公司債與金融債發行",
@@ -1071,7 +1145,8 @@
   "last": "2026-10",
   "first": "1987-05",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "nhiunit": {
   "name": "健保新成立與停歇業投保單位",
@@ -1085,7 +1160,8 @@
   "last": "2026-11",
   "first": "2016-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "entsale": {
   "name": "營利事業家數與銷售額",
@@ -1099,7 +1175,8 @@
   "last": "2026-10",
   "first": "2013-01",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "tax": {
   "name": "全國賦稅收入",
@@ -1113,7 +1190,8 @@
   "changed": "2026-12-23",
   "series": 6,
   "last": "2026-11",
-  "first": "1991-01"
+  "first": "1991-01",
+  "late": false
  },
  "govbond": {
   "name": "政府公債發行與餘額",
@@ -1127,7 +1205,8 @@
   "last": "2026-10",
   "first": "1987-05",
   "added": 0,
-  "revised": 0
+  "revised": 0,
+  "late": false
  },
  "listrev": {
   "name": "上市櫃公司每月營業收入",
@@ -1141,6 +1220,7 @@
   "changed": "2026-12-23",
   "series": 7960,
   "last": "2026-11",
-  "first": "2026-11"
+  "first": "2026-11",
+  "late": false
  }
 }
