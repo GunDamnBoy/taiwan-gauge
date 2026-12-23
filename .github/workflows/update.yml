@@ -1,8 +1,12 @@
 name: update
-# 每天台北 18:20 更新（官方多在 16:00 公布）。任何來源失敗都沿用舊值，頁面會標示異常。
+# 每天傍晚更新一次（官方多在 16:00 公布）。任何來源失敗都沿用舊值，頁面會標示異常。
+# GitHub 的排程可能延後或漏掉，所以排三個時間（台北 18:23、19:07、20:37）。當天 17:00 以後已經更新過就跳過。
+# GitHub 以外另有一個每天的排程任務，發現當天沒更新時會手動觸發。手動觸發一律執行。
 on:
   schedule:
-    - cron: '20 10 * * *'
+    - cron: '23 10 * * *'
+    - cron: '7 11 * * *'
+    - cron: '37 12 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,7 +15,28 @@ concurrency:
   group: update
   cancel-in-progress: false
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.c.outputs.go }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 100
+      - id: c
+        shell: bash
+        run: |
+          go=yes
+          if [ "${{ github.event_name }}" = schedule ]; then
+            n=$(git log --author=taiwan-gauge-bot --since="$(TZ=Asia/Taipei date +%F)T17:00:00+08:00" --format=%h | wc -l)
+            [ "$n" -gt 0 ] && go=no
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"; echo "今天要更新：$go" >> "$GITHUB_STEP_SUMMARY"
   update:
+    needs: check
+    if: needs.check.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

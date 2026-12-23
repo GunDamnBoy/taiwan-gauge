@@ -1,0 +1,12 @@
+name: canary
+# 暫時的測試：看這個程式庫的排程會不會觸發。確認後刪除
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: date
