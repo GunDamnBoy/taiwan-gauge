@@ -654,7 +654,7 @@
   "last": "2026-12-23",
   "first": "2026-12-23",
   "added": 0,
-  "revised": 0
+  "revised": 2
  },
  "jcic": {
   "name": "信用卡循環信用與房貸",
@@ -1013,7 +1013,7 @@
   "series": 11,
   "last": "2026-10",
   "first": "1999-01",
-  "added": 3596,
+  "added": 0,
   "revised": 0
  },
  "itrev": {
@@ -1027,7 +1027,7 @@
   "series": 3,
   "last": "2026Q3",
   "first": "2001Q1",
-  "added": 309,
+  "added": 0,
   "revised": 0
  },
  "einv": {
@@ -1041,7 +1041,7 @@
   "series": 1,
   "last": "2026-11",
   "first": "2014-10",
-  "added": 144,
+  "added": 0,
   "revised": 0
  },
  "corpbond": {
@@ -1055,7 +1055,7 @@
   "series": 19,
   "last": "2026-12",
   "first": "2013-07",
-  "added": 720,
+  "added": 0,
   "revised": 0
  },
  "bondiss": {
@@ -1069,7 +1069,7 @@
   "series": 5,
   "last": "2026-10",
   "first": "1987-05",
-  "added": 2078,
+  "added": 0,
   "revised": 0
  }
 }
