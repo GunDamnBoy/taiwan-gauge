@@ -78,22 +78,24 @@ def main():
             f"失業率 {J['u']:.2f}%" + (f"，{J['since']} 年以來同月最低" if J["since"] and int(J["month"][:4]) - J["since"] >= 5 else "") + f"。失業給付今年累計年增 {J['ytd']:.0f}%，" + ("增加集中在服務業。" if J["cool"] else "行業之間沒有明顯集中。") + f"警訊燈亮 {n_on} 個。" + (f"但求供倍數降到 {J['job']['v']:.2f}，一年前是 {J['job']['p']:.2f}，徵才正在放慢。" if J["job"]["loose"] else ""),
             f"CPI 年增 {s['cpi']:.2f}%，黏性物價只有 {s['sticky']:.2f}%。漲價廣度是 {s['wide']:.0f}%，一年前是 {ago('wide', 12):.0f}%。" if not hot else f"CPI 年增 {s['cpi']:.2f}%，黏性物價 {s['sticky']:.2f}%，漲價廣度 {s['wide']:.0f}%。"]
     view[2] += f"{int(W['month'][5:])} 月的即時預測是 {W['est']:.1f}%，八成區間 {W['est'] - W['band']:.1f}% 到 {W['est'] + W['band']:.1f}%。"
-    nat, cr = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("native", "rates")); FC = forecasts(D, K, C, B, W, today); log(FC, today); pol = POLICY if today < POLICY["until"] else None
-    late, up = C["year"] >= 60, (B["p"][2] if not B["stale"] else None); q4 = K["fan"][-1]["v"][3]
-    h = ["景氣在高檔後段" if late and D["est"] > 5 else "景氣在循環後段" if late else "景氣仍在擴張" if non > 0 else "景氣偏弱"] + (["央行可能再升半碼" if up >= 50 else "央行可能先不動" if B["p"][1] >= 50 else "央行可能降息"] if up is not None else [])
-    lead = (f"GDP 年增率會從第四季的 {D['est']:.0f}% 左右逐季放慢，" + (f"到 {K['year'][:4]} 年底約 {q4:.0f}%。" if q4 < D["est"] - 1 else "之後大致持平。")) + ("訂單還撐得住上半年，下半年風險升高。" if nat["lead_"] > .3 and late else "")
-    view.insert(2, f"金融壓力指數 {F['stress']:.0f}，屬於{F['level']}。股市離一年高點 {F['dd']:.0f}%。" + f"一年內景氣開始收縮的機率約 {C['year']:.0f}%，平均是 {C['base_year']:.0f}%。")
-    view.append((pol["text"] if pol else "") + (f"模型估計 {int(B['next'][5:7])} 月理監事會再升半碼的機率約 {up:.0f}%。" if up is not None else "") + f"實質利率只有 {B['real']:.1f}%，政策還不算緊。" * (B["real"] < B["real_n"] - .3))
+    nat, cr = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("native", "rates")); FC = forecasts(D, K, C, B, W, today); log(FC, today); FC = [f for f in FC if f["grade"] in ("中", "高")]; pol = POLICY if today < POLICY["until"] else None
+    q4 = K["fan"][-1]["v"][3]; slow = q4 < D["est"] - 1
+    h = ["景氣還在高檔" if D["est"] > 5 and non > 0 else "景氣仍在擴張" if non > 0 else "景氣偏弱"] + [f"{K['year'][:4]} 年成長會放慢" if slow else f"{K['year'][:4]} 年成長大致持平"]
+    lead = f"GDP 年增率會從第四季的 {D['est']:.0f}% 左右" + (f"逐季放慢，到 {K['year'][:4]} 年底約 {q4:.0f}%。" if slow else "大致持平。") + f"{int(W['month'][5:])} 月 CPI 年增估計 {W['est']:.1f}%，{'比上月低' if W['est'] < W['prev'] - .05 else '比上月高' if W['est'] > W['prev'] + .05 else '和上月差不多'}。"
+    view.insert(2, f"金融壓力指數 {F['stress']:.0f}，屬於{F['level']}。股市離一年高點 {F['dd']:.0f}%。")
+    view.append((pol["text"] if pol else "") + f"實質利率只有 {B['real']:.1f}%，政策還不算緊。" * (B["real"] < B["real_n"] - .3))
+    med = next(k for k in cr["kpi"] if k[0] == "機構預測中位數")
     brief = [["現在", f"{a}。" + (f"非 AI 細業只有 {diff:.0f}% 在成長。" if diff < 60 else f"{diff:.0f}% 的非 AI 細業在成長。") + f"失業率 {J['u']:.2f}%，" + (f"但求供倍數降到 {J['job']['v']:.2f}，徵才在放慢。" if J["job"]["loose"] else "徵才沒有明顯放慢。")],
-             ["央行為什麼還會升" if up is not None and up >= 50 else "央行的考量", f"CPI 年增 {s['cpi']:.2f}%，實質利率 {B['real']:.1f}%，低於 2009 到 2019 年平均的 {B['real_n']:.1f}%。" + (f"但房貸年增只有 {nat['hl']:.1f}%，過去每輪升息前都在 {nat['hl_min']:.1f}% 以上。所以我們看升一次就停，不是連續升息。" if nat["hl"] < nat["hl_min"] and up is not None and up >= 50 else "")],
+             ["利率", (f"央行在 {int(pol['date'][5:7])} 月 {int(pol['date'][8:10])} 日決議後，" if pol else "") + f"重貼現率是 {B['rate']:.3f}%。扣掉核心通膨後，實質利率是 {B['real']:.1f}%，" + (f"低於 2009 到 2019 年平均的 {B['real_n']:.1f}%，政策還不算緊。" if B["real"] < B["real_n"] - .3 else f"接近或高於 2009 到 2019 年平均的 {B['real_n']:.1f}%。") + f"機構對 {med[2][:4]} 年底重貼現率的預測，中位數是 {med[1]}。"],
              ["最大的風險", f"股市離一年高點 {F['dd']:.0f}%，金融壓力指數 {F['stress']:.0f}（{F['level']}）。" + (f"公司債壓力還在 {cr['cmdi']:.0f}，所以目前是股市重估，不是信用危機。" if cr["cmdi"] < 70 and F["stress"] >= 70 else f"公司債壓力也到 {cr['cmdi']:.0f}，要小心信用問題。" if cr["cmdi"] >= 70 else "金融市場沒有明顯異常。")]]
     brief = [[t, re.sub(r"-(?=\d)", "−", x)] for t, x in brief]; sg = lambda v: f"{v:+.2f}".replace("-", "−")
-    watch = [["CPI 年增率", f"{s['cpi']:.2f}%", "連續兩個月低於 2%", "央行會先停下來"], ["房貸年增率", f"{nat['hl']:.1f}%", f"超過 {nat['hl_min']:.1f}%", "央行可能連續升息"], ["訂單存貨領先指數", sg(nat["lead_"]), "轉為負值", "景氣反轉會提前"], ["公司債壓力指數", f"{cr['cmdi']:.0f}", "超過 70", "股市重估變成信用問題"]]
+    watch = [["CPI 年增率", f"{s['cpi']:.2f}%", "連續兩個月低於 2%", "通膨回落比預期快"], ["訂單存貨領先指數", sg(nat["lead_"]), "轉為負值", "成長與營收預測要下修"], ["公司債壓力指數", f"{cr['cmdi']:.0f}", "超過 70", "股市重估變成信用問題，成長預測要下修"]]
     view = [re.sub(r"-(?=\d)", "−", t) for t in view]
     try: old = json.load(open("data/index.json", encoding="utf-8")).get("days", [])
     except (OSError, ValueError): old = []
     days = [dict(date=today)] + [d for d in old if d["date"] != today][:29]      # daily-desk 的更新紀錄，留 30 天
-    out = dict(updated=now.strftime("%Y-%m-%d %H:%M"), days=days, month=I["month"], headline="，".join(h), h=h, lead=re.sub(r"-(?=\d)", "−", lead), forecasts=FC, brief=brief, watch=watch, summary=" ".join(view[:4]), view=view, policy=pol,
+    LOW = {"cycle": "這是機率模型，可信度中低，請連同頁內的限制一起看", "mood": "選擇權隱含機率、消費者預期與新聞情緒"}
+    out = dict(updated=now.strftime("%Y-%m-%d %H:%M"), days=days, month=I["month"], headline="，".join(h), h=h, lead=re.sub(r"-(?=\d)", "−", lead), forecasts=FC, brief=brief, watch=watch, low=LOW, summary=" ".join(view[:4]), view=view, policy=pol,
         cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, gdp=D["est"], gdp_q=D["q"], gdp_prev=D["prev"], gdp_lo=D["lo"], gdp_hi=D["hi"], u=J["u"], wage=J["wage"], lights=n_on, stress=F["stress"], stress_level=F["level"], fci=F["fci"], fci_prev=F["fci2"], finance_date=F["date"], risk_lo=K["yq"][1], risk_hi=K["yq"][5], risk_mid=K["yq"][3], risk_year=K["year"], cpi_p2=K["cpi"]["p2"], cpi_now=W["est"], cpi_now_m=W["month"], cpi_now_band=W["band"], rate=B["rate"], rate_eff=B["eff_now"], hike_p=None if B["stale"] else B["p"][2], next_meeting=B["next"], rec_now=C["now"], rec_year=C["year"], growth_month=G["month"],
         topics=[dict(id="growth", name="景氣", month=G["month"], h1=G["h1"], lead=G["lead"], spark=dict(months=G["months"][-37:], ai=G["series"]["ai"][-37:], non=G["series"]["non"][-37:])),
                 dict(id="gdp", name="GDP 預估", month=D["q"], h1=D["h1"], lead=D["lead"], spark=dict(months=D["spark"]["months"], gdp=D["spark"]["gdp"])),
