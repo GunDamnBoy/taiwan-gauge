@@ -1,6 +1,6 @@
 """第二批資料來源。每個函式與 fetch.py 相同：產出 (序列, 期別, 數值)。只存數字，不存新聞或決議全文。"""
 import csv, datetime as dt, html, io, json, os, re, subprocess, tempfile, time
-from fetch import CBC, TZ, blocks, catalog, dec, dg_urls, dg_xml, get, latest, num, period, rows_csv, wide
+from fetch import CBC, TODAY, TZ, blocks, catalog, dec, dg_urls, dg_xml, get, latest, num, period, rows_csv, wide
 
 def post(url, data, m=90):
     p = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", str(m), "-A", "Mozilla/5.0", "-d", data, url], capture_output=True)
@@ -210,13 +210,81 @@ def s_capex():
     """經濟部：製造業投資及營運概況，換成億元。"""
     for r in rows_csv(get(catalog()["6844"][0]))[1:]: yield r[1], f"{int(r[2]) + 1911}{r[3]}", round(num(r[4]) / 1e5, 2)
 def s_firms():
-    """經濟部商業發展署：每月公司與商業（行號）的新設、解散家數，按行業。"""
+    """經濟部商業發展署：每月公司與商業（行號）的新設、解散家數，按行業。某個檔案抓不到時，總計改用同機關的統計總表。"""
+    miss = []
     for i, n in (("29260", "公司新設"), ("29266", "公司解散"), ("29275", "公司現有"), ("29254", "商業新設"), ("29268", "商業歇業")):
-        R = rows_csv(get(catalog()[i][0])); h = [x.replace("家數", "").strip() for x in R[0]]
+        try: R = rows_csv(get(catalog()[i][0]))
+        except RuntimeError: miss.append(n); continue
+        h = [x.replace("家數", "").strip() for x in R[0]]
         for r in R[1:]:
             p = period(r[0], True)
             for c, v in list(zip(h, r))[1:]:
                 if p and num(v) is not None: yield f"{n}｜{c}", p, num(v)
+    B = {"公司新設": ("29237", "新設立家數"), "公司解散": ("29237", "解撤廢家數"), "公司現有": ("29237", "本月底現有家數"), "商業新設": ("29255", "新設立家數"), "商業歇業": ("29255", "歇業家數")}; T = {}
+    for n in miss:
+        i, c = B[n]; T[i] = T.get(i) or rows_csv(get(catalog()[i][0])); j = [x.strip() for x in T[i][0]].index(c)
+        for r in T[i][1:]:
+            if period(r[0], True) and num(r[j]) is not None: yield f"{n}｜總計", period(r[0], True), num(r[j])
+
+def s_nhiunit():
+    """健保署：每月新成立與停歇業的投保單位（不含移工雇主），只存家數，按行業中類。歷史檔已存，平常只讀當年與前一年的檔案。"""
+    import zipfile
+    from collections import Counter
+    first = not os.path.exists("db/nhiunit.csv")
+    for i, n in (("26769", "新成立"), ("26767", "停歇業")):
+        us = catalog()[i]; C = Counter()
+        for u in us if first else us[-1:] if TODAY[5:7] not in ("01", "02") else us[-2:]:
+            t = zipfile.ZipFile(io.BytesIO(get(u))).read("content.xml").decode("utf-8", "replace")
+            for x in re.finditer(r"<table:table-row[^>]*>(.*?)</table:table-row>", t, re.S):
+                c = []
+                for k, v in re.findall(r"<table:table-cell([^>]*?)(?:/>|>(.*?)</table:table-cell>)", x[1], re.S):
+                    q = re.search(r'number-columns-repeated="(\d+)"', k); c += [re.sub("<[^>]+>", "", v)] * min(int(q[1]) if q else 1, 8)
+                    if len(c) > 7: break
+                if len(c) > 6 and re.fullmatch(r"20\d{4}", c[0]): p = f"{c[0][:4]}-{c[0][4:]}"; C[("總計", p)] += 1; C[(c[5].strip().zfill(4)[:2], p)] += 1
+        for (k, p), v in C.items(): yield f"{n}｜{k}", p, v
+
+MF = "https://web02.mof.gov.tw/njswww/webMain.aspx?"
+def mof(funid, fld, cod, a, z):
+    R = [r for r in csv.reader(io.StringIO(get(f"{MF}sys=220&funid={funid}&outmode=12&outkind=1&ymf={a}&ymt={z}&fldspc={fld}&codspc0={cod}&codspc1=&cycle=1&compmode=0&utf=1").decode("utf-8-sig"))) if r]
+    for r in R[1:]:
+        m = re.match(r"(\d+)年\s*(\d+)月", r[0])
+        if not m: continue
+        for h, v in zip(R[0][1:], r[1:]):
+            if num(v) is not None: yield [x.strip() for x in h.split("/")], f"{int(m[1]) + 1911}-{int(m[2]):02d}", num(v)
+def s_entsale():
+    """財政部：全體營利事業的家數與銷售額（稅籍），總計、製造業、電子業、批發零售與餐飲業。單位千元。單數月只有少數業者申報，要兩個月合計。"""
+    for f, a, z in (("i0507", 10200, 10612), ("i0509", 10700, 11112), ("i0520", 11200, 11612)):
+        if os.path.exists("db/entsale.csv") and f != "i0520": continue
+        c = json.loads(get(f"{MF}sys=212&x=2100&funid={f}").decode("utf-8-sig")); c = c[0] if isinstance(c, list) else c; N = [str(x).strip() for x in c["codName0"]]; z = min(z, int(c["maxym"]))
+        want = [("總計", "總計"), ("C.", "製造業"), ("26", "電子零組件"), ("27", "電腦電子光學"), ("G.", "批發零售"), ("56餐飲", "餐飲業"), ("561", "餐館"), ("562飲料|563飲料", "飲料店")]
+        for w, k in want:
+            i = next(i for i, x in enumerate(N) if any(x.startswith(q) for q in w.split("|")))
+            for h, p, v in mof(f, "0,1,23,1", f"{i},1", a, z): yield f"{'家數' if '家數' in h[1] else '銷售額'}｜{k}", p, v
+def s_tax():
+    """財政部：全國賦稅收入，總計與主要稅目，千元。"""
+    for h, p, v in mof("i0421", "0,55", "", 8001, int(TODAY[:4]) * 100 - 191100 + 12):
+        if h[0] in ("總計", "營利事業所得稅", "綜合所得稅", "營業稅", "證券交易稅", "土地增值稅"): yield h[0], p, v
+def s_govbond():
+    """央行：各級政府公債發行、償還與餘額，百萬元。"""
+    R = rows_csv(get(catalog()["10835"][0])); h = R[0]
+    for r in R[1:]:
+        for k in ("發行額", "償還額", "餘額"):
+            j = h.index(f"合計-{k}-原始值")
+            if num(r[j]) is not None: yield k, r[0].replace("M", "-"), num(r[j])
+def s_listrev():
+    """證交所與櫃買中心（政府資料開放平臺授權檔）：上市櫃公司最新一個月的營業收入，千元。檔案只有最新一期，歷史從 2026 年 11 月起自己累積。"""
+    for f, n in (("L", "上市"), ("O", "上櫃")):
+        for k in range(5):
+            b = get(f"https://mopsfin.twse.com.tw/opendata/t187ap05_{f}.csv")
+            if b[:5] != b"<html": break
+            time.sleep(25)
+        R = [r for r in csv.reader(io.StringIO(b.decode("utf-8-sig"))) if len(r) > 12][1:]
+        if len(R) < 500: raise RuntimeError(f"{n}月營收只有 {len(R)} 家")
+        for r in R:
+            p = f"{int(r[1][:-2]) + 1911}-{r[1][-2:]}"
+            for j, t in ((5, "當月"), (7, "去年同月"), (10, "今年累計"), (11, "去年累計")):
+                if num(r[j]) is not None: yield f"{t}｜{n}｜{r[4]}｜{r[2]}｜{r[3]}", p, num(r[j])
+
 def s_gdpsa():
     """主計總處：官方季節調整後的實質 GDP 各支出項目（百萬元，連鎖值）。"""
     N = {"_1.國內生產毛額": "GDP", "_2.1民間消費": "民間消費", "_2.2政府消費": "政府消費", "_2.3資本形成": "資本形成", "_3.1商品與服務輸出": "輸出", "_3.2商品與服務輸入": "輸入"}
@@ -361,6 +429,11 @@ def s_cpisa():
                 if isinstance(v, float) and v > 0: yield "總指數（季調）", f"{int(y) + 1911}-{j:02d}", round(v, 2)
 
 MORE = {
+ "nhiunit": ("健保新成立與停歇業投保單位", "健保署", "M", s_nhiunit),
+ "entsale": ("營利事業家數與銷售額", "財政部", "M", s_entsale),
+ "tax":     ("全國賦稅收入", "財政部", "M", s_tax),
+ "govbond": ("政府公債發行與餘額", "央行", "M", s_govbond),
+ "listrev": ("上市櫃公司每月營業收入", "證交所、櫃買中心", "M", s_listrev),
  "laborins": ("勞退與勞保人數", "勞動部，經主計總處", "M", s_laborins),
  "itrev":   ("電腦及資訊服務業營業額", "數位發展部，經主計總處", "Q", s_itrev),
  "einv":    ("電子發票張數", "財政部", "M", s_einv),
