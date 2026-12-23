@@ -654,7 +654,7 @@
   "last": "2026-12-23",
   "first": "2026-12-23",
   "added": 0,
-  "revised": 2
+  "revised": 0
  },
  "jcic": {
   "name": "信用卡循環信用與房貸",
@@ -985,7 +985,7 @@
   "series": 47,
   "last": "2026Q3",
   "first": "2009Q1",
-  "added": 3333,
+  "added": 0,
   "revised": 0
  },
  "debtx": {
@@ -999,7 +999,7 @@
   "series": 10,
   "last": "2026-07",
   "first": "2012-01",
-  "added": 1750,
+  "added": 0,
   "revised": 0
  }
 }
