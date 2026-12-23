@@ -415,7 +415,7 @@
   "series": 1,
   "last": "2026-12-23",
   "first": "2007-01-02",
-  "added": 1,
+  "added": 0,
   "revised": 0
  },
  "policy": {
@@ -536,8 +536,8 @@
   "freq": "D",
   "checked": "2026-12-23",
   "changed": "2026-12-23",
-  "ok": true,
-  "error": null,
+  "ok": false,
+  "error": "RuntimeError: curl=28",
   "series": 2,
   "last": "2026-12-23",
   "first": "2011-01-01",
@@ -654,7 +654,7 @@
   "last": "2026-12-23",
   "first": "2026-12-23",
   "added": 0,
-  "revised": 2
+  "revised": 1
  },
  "jcic": {
   "name": "信用卡循環信用與房貸",
@@ -679,8 +679,9 @@
   "series": 15,
   "last": "2026Q2",
   "first": "2012-08",
-  "added": 0,
-  "revised": 0
+  "added": 12,
+  "revised": 0,
+  "changed": "2026-12-23"
  },
  "pce": {
   "name": "民間消費（分類）",
@@ -1078,8 +1079,8 @@
   "freq": "M",
   "checked": "2026-12-23",
   "changed": "2026-12-23",
-  "ok": false,
-  "error": "RuntimeError: 抓取失敗 curl=56 bytes=0",
+  "ok": true,
+  "error": null,
   "series": 229,
   "last": "2026-11",
   "first": "2016-01",
