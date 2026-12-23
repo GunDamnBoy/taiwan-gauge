@@ -115,7 +115,7 @@
   "series": 42,
   "last": "2026-11",
   "first": "2000-01",
-  "added": 40,
+  "added": 0,
   "revised": 0,
   "late": false
  },
@@ -130,7 +130,7 @@
   "series": 38,
   "last": "2026-11",
   "first": "1999-01",
-  "added": 38,
+  "added": 0,
   "revised": 0,
   "late": false
  },
@@ -205,7 +205,7 @@
   "series": 1,
   "last": "2026-12-23",
   "first": "2008-01-02",
-  "added": 1,
+  "added": 0,
   "revised": 0,
   "late": false
  },
@@ -516,9 +516,9 @@
   "ok": true,
   "error": null,
   "series": 1,
-  "last": "2026-12-22",
+  "last": "2026-12-23",
   "first": "2025-01-22",
-  "added": 0,
+  "added": 1,
   "revised": 0,
   "late": false
  },
@@ -919,7 +919,7 @@
   "series": 32,
   "last": "2026-11",
   "first": "1982-01",
-  "added": 1,
+  "added": 0,
   "revised": 0,
   "late": false
  },
@@ -1154,8 +1154,8 @@
   "freq": "M",
   "checked": "2026-12-23",
   "changed": "2026-12-23",
-  "ok": true,
-  "error": null,
+  "ok": false,
+  "error": "RuntimeError: 抓取失敗 curl=56 bytes=0",
   "series": 229,
   "last": "2026-11",
   "first": "2016-01",
