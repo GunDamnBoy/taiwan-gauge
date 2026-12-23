@@ -75,7 +75,7 @@ def supply(P):
     return {qs[i]: sum(q1[qs[i - j]] for j in range(4)) for i in range(29, T)}
 
 def main():
-    C, SP, D = load("cpi"), load("cpisp"), items(); core = yoy(next(v for k, v in SP.items() if "即核心物價" in k and "年增" not in k)); cpi = yoy(C["總指數"]); ms = [m for m in sorted(C["總指數"]) if m >= "1999-01"]; now = ms[-1]; y1 = pr(now, 12)
+    C, SP, D = load("cpi"), load("cpisp"), items(); core = yoy(next(v for k, v in SP.items() if "即核心物價" in k and "年增" not in k)); cpi = yoy(C["總指數"]); ms = [m for m in sorted(C["總指數"]) if "1999-01" <= m <= max(core)]; now = ms[-1]; y1 = pr(now, 12)
     # 核心趨勢
     T, Tf, Ts, com = trend(C, ms); t0, sd = T[-1], Ts[-1]; I = [i for i, m in enumerate(ms) if m >= "2007-01" and pr(m, -12) in core]; fut = np.array([core[pr(ms[i], -12)] for i in I]); rm = lambda x: float(np.sqrt(((fut - np.array(x)) ** 2).mean()))
     past = [np.mean([core[pr(ms[i], j)] for j in range(60)]) for i in I]; e_tr, e_core, e_past, e_mix = rm(Tf[I]), rm([core[ms[i]] for i in I]), rm(past), rm((Tf[I] + np.array(past)) / 2)
@@ -93,7 +93,7 @@ def main():
     for a in np.arange(0, .45, .04):
         for b in np.arange(0, .45, .04): t = {m: trim(Q[m], a, b) for m in cen}; G.append((float(np.sqrt(np.mean([(t[m] - cen[m]) ** 2 for m in cen]))), round(float(a), 2), round(float(b), 2)))
     gb = min(G); gs = min(x for x in G if x[1] == x[2]); g8 = next(x for x in G if x[1] == x[2] == .08); vb, v8 = trim(Q[im[-1]], gb[1], gb[2]), trim(Q[im[-1]], .08, .08)
-    SA = load("cpisa")["總指數（季調）"]; an = lambda k: {m: ((SA[m] / SA[pr(m, k)]) ** (12 / k) - 1) * 100 for m in SA if pr(m, k) in SA}; a3, a6 = an(3), an(6); sn = max(a3); sm = [m for m in sorted(a3) if m >= "2005-01" and m in cpi]
+    SA = load("cpisa")["總指數（季調）"]; an = lambda k: {m: ((SA[m] / SA[pr(m, k)]) ** (12 / k) - 1) * 100 for m in SA if pr(m, k) in SA}; a3, a6 = an(3), an(6); sn = max(m for m in a3 if m in cpi); sm = [m for m in sorted(a3) if m >= "2005-01" and m in cpi]
     lg = [m for m in sm if pr(m, -6) in cpi]; ca = np.corrcoef([a3[m] - cpi[m] for m in lg], [cpi[pr(m, -6)] - cpi[m] for m in lg])[0, 1]
     c0 = core[now]; gap = c0 - t0; dem = d0 > s0 and d0 > 1; heat = raw[um] >= 15
     h1 = ("核心通膨高於趨勢，後續偏向回落" if gap > .25 else "核心通膨低於趨勢，後面容易回升" if gap < -.25 else "核心通膨和趨勢一致") + ("，但需求拉動已浮現" if dem else "")

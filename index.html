@@ -39,7 +39,7 @@ const barR=d=>{const [a,b]=d.ax,x=v=>Math.max(0,Math.min(100,(v-a)/(b-a)*100)),[
 const prev=d=>d.prev&&d.prev[0]!=d.prev[2]?E('span',{class:'pv',text:`${d.prev[1].slice(5).replace('-','/')} 是 ${d.prev[0]}`}):null;
 const card=d=>E('a',{class:'fc',href:d.id+'.html'},E('span',{class:'q',text:d.q}),E('span',{class:'v'},E('b',{class:'num',text:d.v}),E('small',{text:d.vs}),prev(d)),d.kind=='p'?barP(d):barR(d),E('span',{class:'say',text:d.say}),E('span',{class:'fk'},E('b',{text:'可信度 '+d.grade}),d.track));
 load('data/index.json',D=>{
-  $('mo').textContent=`更新 ${D.updated}`;pill(D.sources_ok,D.sources);
+  $('mo').textContent=`更新 ${D.updated}`;pill(D.sources_ok,D.sources);if((D.fail||[]).length){$('pill').textContent=`${D.fail.length} 頁沿用舊資料`;$('pill').className='chip bad'}
   $('h1').textContent=D.h.join('，');$('lead').textContent=D.lead;
   const h=D.forecasts.find(x=>x.hero);
   if(h){$('hero').hidden=false;$('hero').href=h.id+'.html';$('hero').append(E('span',{class:'q',text:h.q}),E('span',{class:'v'},E('b',{class:'num',text:h.v}),E('small',{text:h.vs}),prev(h)),E('div',{class:'pb'},...h.tri.map((t,i)=>E('i',{class:'pc'+i,style:`flex:${Math.max(t[1],1.5)}`}))),E('div',{class:'pbl'},...h.tri.map((t,i)=>E('span',{},E('i',{class:'pc'+i}),`${t[0]} ${t[1]}%`))),E('span',{class:'say',text:h.say}),E('span',{class:'fk'},E('b',{text:'可信度 '+h.grade}),h.track))}

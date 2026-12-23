@@ -28,7 +28,7 @@ def main():
     z = np.array([ur[m] for m in vm]); k = [i for i, m in enumerate(vm) if "2010" <= m < "2025"]; bb = np.polyfit(z[k], [vr[vm[i]] for i in k], 1); shift = vr[now] - np.polyval(bb, ur[now])
     # 生產力
     qa = lambda S, q: np.mean([S[f"{q[:4]}-{int(q[-1]) * 3 - 2 + j:02d}"] for j in range(3)]); has = lambda S, q: all(f"{q[:4]}-{int(q[-1]) * 3 - 2 + j:02d}" in S for j in range(3)); emp, tw = L["就業人數"], E["總薪資｜工業及服務業"]; g = lambda S, q: (qa(S, q) / qa(S, qb(q, 4)) - 1) * 100
-    qs = [q for q in sorted(G) if q >= "2001Q1" and has(tw, qb(q, 4)) and has(tw, q) and has(emp, q)]; eg = {q: g(emp, q) for q in qs}; pg = {q: ((1 + G[q] / 100) / (1 + eg[q] / 100) - 1) * 100 for q in qs}; wg = {q: g(tw, q) for q in qs}; ulc = {q: wg[q] - pg[q] for q in qs}; Q = qs[-1]; p5 = np.mean([pg[q] for q in qs if "2010Q1" <= q <= "2019Q4"])
+    qs = [q for q in sorted(G) if q >= "2001Q1" and has(tw, qb(q, 4)) and has(tw, q) and has(emp, q) and (q in I["C.製造業"] or q < "2020")]; eg = {q: g(emp, q) for q in qs}; pg = {q: ((1 + G[q] / 100) / (1 + eg[q] / 100) - 1) * 100 for q in qs}; wg = {q: g(tw, q) for q in qs}; ulc = {q: wg[q] - pg[q] for q in qs}; Q = qs[-1]; p5 = np.mean([pg[q] for q in qs if "2010Q1" <= q <= "2019Q4"])
     # 成長拆解：資本用永續盤存法估計，工時＝就業人數×受僱員工每月總工時
     iv = load("gdpexp")["實質值｜固定資本形成"]; HR = load("hours")["每人每月工時｜工業及服務業"]; iq = sorted(iv); K, k = {}, sum(iv[q] for q in iq[:4]) / 4 / .04
     for q in iq: k = k * .98 + iv[q]; K[q] = k

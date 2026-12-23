@@ -25,6 +25,8 @@ def cny(m):
 class Now:
     def __init__(s):
         C, SP = load("cpi"), load("cpisp"); s.T = C["總指數"]; s.core = next(v for k, v in SP.items() if "即核心物價" in k and "年增" not in k); s.S = dict(T=s.T, core=s.core, en=next(v for k, v in SP.items() if k.startswith("能源") and "年增" not in k), vg=C["7.蔬菜"], fr=C["9.水果"], oil=C["2.油料費"], el=C["(3)電費"], gs=C["(1)燃氣"])
+        cut = min(max(v) for v in s.S.values())      # 總指數、核心與能源來自不同檔案，更新時間可能差一點，以都有的月份為準
+        s.S = {k: {m: x for m, x in v.items() if m <= cut} for k, v in s.S.items()}; s.T, s.core = s.S["T"], s.S["core"]
         s.D = {k: {m: np.log(S[m] / S[pr(m, 1)]) * 100 for m in S if m >= "1999" and pr(m, 1) in S} for k, S in s.S.items()}; s.oil = load("oil")["95 無鉛汽油"]; s.W = load("produce"); s.mean = {}
         for k, n in (("vg", "蔬菜"), ("fr", "水果")):
             g = {}

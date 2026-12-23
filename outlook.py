@@ -73,7 +73,7 @@ def main():
         w = M.yoy(qn, M.paths(qn, all_, v), err); sc.append(dict(n=t, lo=r(np.quantile(w[:, 3], .1)), mid=r(np.median(w[:, 3])), neg=r(P((w[:, :4] < 0).any(1)), 0)))
     inst = [dict(n=x["n"], v=x["g1"], p=r(P(yr < x["g1"]), 0)) for x in F["fc"]["rows"]] if F.get("fc") and full and F["fc"]["year"] == Y else []; med = F["fc"]["med1"] if inst else None
     # CPI
-    I = yoy(load("cpi")["總指數"]); C = yoy(next(v for k, v in load("cpisp").items() if "即核心物價" in k and "年增" not in k)); gy = {m: float(np.clip(M.y[q], -4, YCAP)) for q in M.y for m in qm(q)}; im = max(I); MS = [m for m in sorted(I) if m >= "1988-05" and pr(m, -12) in I and m in C and m in gy]; yv = np.array([I[pr(m, -12)] for m in MS]); feats = (((), 240), ((C,), 120), ((gy,), 240))
+    C = yoy(next(v for k, v in load("cpisp").items() if "即核心物價" in k and "年增" not in k)); I = {m: v for m, v in yoy(load("cpi")["總指數"]).items() if m <= max(C)}; gy = {m: float(np.clip(M.y[q], -4, YCAP)) for q in M.y for m in qm(q)}; im = max(I); MS = [m for m in sorted(I) if m >= "1988-05" and pr(m, -12) in I and m in C and m in gy]; yv = np.array([I[pr(m, -12)] for m in MS]); feats = (((), 240), ((C,), 120), ((gy,), 240))
     if im not in gy: gy[im] = gy[max(gy)]
     def cq(m, tr, fs=feats):
         o = []
