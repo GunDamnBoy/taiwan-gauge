@@ -13,7 +13,7 @@ from page import bars, emit, line, q2m, qb, qn, r, table, zm
 
 # 以下人工填寫，過了 until 就不顯示。機構、2027 年底重貼現率、時點、日期、來源
 VIEW = dict(until="2027-03-18", rows=[("摩根大通", 2.375, "2027 年上半年再升兩次", "2026-12-20", "https://udn.com/news/story/7239/9950373"), ("花旗", 2.375, "2027 年 6 月與 12 月", "2026-12-21", "https://news.tvbs.com.tw/money/4068004"),
-    ("摩根士丹利", 2.25, "2027 年 6 月", "2026-12-10", "https://money.udn.com/money/story/5613/9935370"), ("美銀證券", 2.25, "2027 年 3 月", "2026-12-18", "https://www.ctee.com.tw/news/20261218700081-439901"), ("富邦金控", 2.25, "2027 年 3 月", "2026-12-17", "https://news.tvbs.com.tw/money/4067007"),
+    ("摩根士丹利", 2.25, "2027 年 6 月", "2026-12-16", "https://news.pchome.com.tw/finance/pinview/20261216/index-79740771610472317003.html"), ("美銀證券", 2.25, "2027 年 3 月", "2026-12-18", "https://www.ctee.com.tw/news/20261218700081-439901"), ("富邦金控", 2.25, "2027 年 3 月", "2026-12-17", "https://news.tvbs.com.tw/money/4067007"),
     ("凱投宏觀", 2.125, "2027 年不動", "2026-12-17", "https://www.investing.com/news/economy-news/taiwan-hikes-benchmark-interest-rate-to-curb-inflation-for-first-time-in-three-years-5092049")])
 POLL = {"2026-12": (18, 28, 12.5)}      # 路透調查：預測升息的人數、總人數、升息幅度（基點）。有資料的會議才填
 EV = [("2008 年金融海嘯", "2008-09", "2009-03"), ("2011 年歐債危機", "2011-08", "2011-12"), ("2020 年疫情", "2020-03", "2020-04"), ("2022 年快速升息", "2022-07", "2022-10")]
@@ -55,7 +55,7 @@ def surprise(po):
     """每次理監事會的模型意外：實際變動減去事前期望。事前機率只用當時已有的資料估計，和政策利率頁同一套模型。"""
     import json; D = json.load(open("data/policy.json", encoding="utf-8")); days = sorted(po); o = {}
     for q, dn, up in D["bt"]:
-        a = [po[x] for x in days if x[:7] == q]; act = (a[-1] - po[max(x for x in days if x[:7] < q)]) * 100 if a else 0; o[q] = (act, 12.5 * (up - dn))
+        rt = lambda k: po[max(x for x in days if x <= pr(k, -1) + "-01")]; act = (rt(q) - rt(pr(q, 3))) * 100; o[q] = (act, 12.5 * (up - dn))
     return o
 
 def main():
@@ -100,7 +100,7 @@ def main():
              ["改變看法的條件", f"期限溢酬再升 0.3 個百分點以上，或公司債壓力指數超過 70。目前是 {TP[tn]:.1f} 與 {CM[cn]:.0f}。"]]
     hq = [q for q, *_ in H1 if q >= "2000Q1"]; dr = dict(zip(d1[0], d1[3])); cq = sorted(CM); sm = [q for q in sq if q >= "2007"]
     blocks = [line("十年期公債利率拆成兩塊", "期限溢酬是持有長債的額外補償，其餘是未來十年短期利率的預期平均。做法參考紐約與舊金山聯準銀行。", tm, dict(ex=[y10[m] - TP[m] for m in tm], tp=[TP[m] for m in tm]), dict(ex="預期短期利率", tp="期限溢酬"), 121, [["十年", 121], ["全部", len(tm)]], ref=0, d=1, step=1, after=f"檢驗：期限溢酬和之後一年公債超額報酬的相關是 {c_tp:.2f}，直接看長短天期利差是 {c_sl:.2f}。" + ("兩者差不多，期限溢酬稍好，但數值受模型假設影響。" if c_tp > c_sl + .02 else "所以判斷長債值不值得買，看利差就夠。") + "期限溢酬的用處是分辨利率為什麼動。"),
-              line("實質利率與自然利率", "實質利率是重貼現率減近四季核心通膨。低於自然利率代表寬鬆。", [q2m(q) for q in hq], dict(rr=[dr[q] for q in hq], hlw=[h_[q] for q in hq], tvp=[T1.get(q) for q in hq]), dict(rr="實質政策利率", hlw="HLW 法", tvp="時變 VAR 法"), 41, [["十年", 41], ["全部", len(hq)]], ref=0, d=1, step=1, lab="q", cols=["s0", "s1", "s2"], after=f"HLW 法的標準誤約 ±{se:.1f} 個百分點。它要先估「利率影響產出」的強度，台灣資料估出來接近零，自然利率會發散。所以我們把強度固定在 0.1，並假設潛在成長每變 1 個百分點，自然利率變 0.25。這是假設，不是估計結果。"),
+              line("實質利率與自然利率", "實質利率是重貼現率減核心通膨。低於自然利率代表寬鬆。圖是每季的數字，所以和上方用最新月份算的略有不同。", [q2m(q) for q in hq], dict(rr=[dr[q] for q in hq], hlw=[h_[q] for q in hq], tvp=[T1.get(q) for q in hq]), dict(rr="實質政策利率", hlw="HLW 法", tvp="時變 VAR 法"), 41, [["十年", 41], ["全部", len(hq)]], ref=0, d=1, step=1, lab="q", cols=["s0", "s1", "s2"], after=f"HLW 法的標準誤約 ±{se:.1f} 個百分點。它要先估「利率影響產出」的強度，台灣資料估出來接近零，自然利率會發散。所以我們把強度固定在 0.1，並假設潛在成長每變 1 個百分點，自然利率變 0.25。這是假設，不是估計結果。"),
               line("公司債壓力指數", "公司債利差、短期票券利差、淨發行、退票四項，各換成 2005 年以來的百分位再平均。做法參考紐約聯準銀行。", cq, dict(cmdi=[CM[m] for m in cq]), dict(cmdi="壓力指數"), 121, [["十年", 121], ["全部", len(cq)]], d=0, step=20, zero=True, ref=70, legend_ref="偏高", after=f"目前各項百分位：{'、'.join(f'{k} {p[cn]:.0f}' for k, p in pct.items())}。它分辨四次危機的準確度是 {auc:.2f}（0.5 等於亂猜，1 是完美）。"),
               table("各信評的發行利率", f"五年期公司債，近三個月中位數，到 {zm(cbm)}。櫃買中心發行資料，不含次順位債。", ["信評", "最新", "一年前", "變動"], [[n, f"{a:.2f}%" if a else "沒有發行", f"{b:.2f}%" if b else "沒有發行", f"{a - b:+.2f}" if a and b else "—"] for n, a, b in rat], (1, 2, 3), after="用票面利率計算，每月檔數不多，看方向就好。")]
     if vw: blocks.append(table("各機構對央行利率的預測", "2027 年底的重貼現率。人工整理，下次理監事會後會重填。", ["機構", "2027 年底", "升息時點", "報導日"], [[[n, u], f"{v:g}%", w, d[5:].replace("-", "/")] for n, v, w, d, u in vw], (1,), after="摩根士丹利、美銀與富邦的預測在 12 月 17 日決議前就已提出。彭博彙整的八位外資經濟學家中，有六位認為 2027 年會再升息。"))

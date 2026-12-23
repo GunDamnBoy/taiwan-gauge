@@ -33,7 +33,7 @@ const views=(V,T)=>$('view').replaceChildren(...V.map((t,i)=>E('li',{},E('b',{te
 const sg=(v,d=2)=>{if(v==null)return '—';const t=Math.abs(v).toFixed(d);return (+t==0?'':v>0?'+':'−')+t};
 const pill=(ok,n)=>{$('pill').textContent=ok==n?'資料正常':`${n-ok} 個來源異常`;$('pill').className='chip '+(ok==n?'ok':'bad')};
 const seg=(id,run)=>{let o=run(+$(id).querySelector('[aria-pressed=true]').dataset.n);$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;o.disconnect();[...$(id).children].forEach(x=>x.setAttribute('aria-pressed',x==b));o=run(+b.dataset.n)})};
-const dbt=D=>{const ok=D.filter(d=>d.ok).length;$('dsum').textContent=`${ok}／${D.length} 個來源正常，查看明細`;$('db').replaceChildren(...D.map(d=>E('tr',{},E('td',{},d.name,E('small',{text:d.org})),E('td',{class:'num',text:d.last||'—'}),E('td',{class:'num hs',text:d.first||'—'}),E('td',{class:'n hs',text:d.series??'—'}),E('td',{class:d.ok?'':'bad',text:d.ok?'正常':'異常，沿用舊值'}))))};
+const dbt=D=>{const ok=D.filter(d=>d.ok).length;$('dsum').textContent=`${ok}／${D.length} 個來源正常，查看明細`;$('db').replaceChildren(...D.map(d=>E('tr',{},E('td',{},d.name,E('small',{text:d.org})),E('td',{class:'num',text:d.last||'—'}),E('td',{class:'num hs',text:d.first||'—'}),E('td',{class:'n hs',text:d.series??'—'}),E('td',{class:d.ok&&!d.late?'':'bad',text:!d.ok?'異常，沿用舊值':d.late?'久未更新':'正常'}))))};
 const load=(u,fn)=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(fn).catch(e=>{$('h1').textContent='資料讀取失敗，請重新整理';$('pill').textContent='異常';$('pill').className='chip bad';console.error(e)});
 const qq=m=>m.slice(0,4)+' 年第 '+((+m.slice(5)+2)/3)+' 季';
 
@@ -68,5 +68,5 @@ const page=id=>{nav(id);load(`data/${id}.json`,D=>{
   const m=$('main'),sec=(...c)=>E('section',{class:'band'},E('div',{class:'wrap'},...c));
   m.append(sec(E('h2',{text:D.vt||'我們的看法'}),E('p',{class:'sub',text:'文字依固定規則由數據產生。'}),E('ul',{class:'view'},...D.view.map(([a,b])=>E('li',{},E('b',{text:a}),b)))));
   const B=D.blocks.map(block);for(let i=0;i<B.length;){const wide=D.blocks[i].wide,pair=!wide&&i+1<B.length&&!D.blocks[i+1].wide;m.append(sec(pair?E('div',{class:'duo'},B[i][0],B[i+1][0]):B[i][0]));i+=pair?2:1}
-  m.append(sec(E('h2',{text:'使用限制與資料來源'}),E('div',{class:'note'},...D.note.map(t=>E('p',{text:t})),E('p',{text:'資料：'+D.src.map(s=>`${s[0]}（${s[1]}）`).join('、')+`。更新 ${D.updated}。`}))));
+  m.append(sec(E('h2',{text:'使用限制與資料來源'}),E('div',{class:'note'},...D.note.map(t=>E('p',{text:t})),E('p',{text:'資料：'+D.src.map(s=>`${s[0]}（${s[1]}）`).join('、')+`。更新 ${D.updated}。本頁為研究參考，不是投資建議。`}))));
   B.forEach(b=>b[1]&&b[1]())})};

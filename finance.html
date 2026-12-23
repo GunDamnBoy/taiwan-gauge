@@ -74,7 +74,7 @@ load('data/finance.json',D=>{
   $('fn').append(E('p',{text:'全部期間只看 M1B 也一樣好。綜合指數的好處是比較穩，2016 年以後沒有變差那麼多。'}),E('p',{text:`只能看方向，不能拿來估數字。逐月外推時，加入這個指數反而讓誤差從 ${f(D.rmse[0])} 變成 ${f(D.rmse[1])}。`}));
   $('pr').replaceChildren(...D.price.map((p,i)=>E('tr',{},E('td',{},p.n,E('small',{text:mm(p.m)})),E('td',{class:'n',text:f(p.v,i?2:3)}),E('td',{class:'n',text:f(p.p,i?2:3)}),E('td',{class:'n',text:sg(p.v-p.p,i?2:3)}))));
   $('ln').replaceChildren(...D.loans.map(p=>E('tr',{},E('td',{},p.n,E('small',{text:mm(p.m)})),E('td',{class:'n',text:sg(p.v,1)}),E('td',{class:'n',text:sg(p.p,1)}))));
-  const g=D.margin;$('mg').textContent=`上市融資餘額 ${md(g.d)} 是 ${c(g.v)} 億元，比 ${md(g.pk)} 的 ${c(g.pv)} 億元變動 ${sg(g.chg,0)}%。`+(g.yoy!=null?`和 ${g.yd.slice(0,4)} 年 ${md(g.yd)} 比是 ${sg(g.yoy,0)}%。`:'');
+  const g=D.margin;$('mg').textContent=`上市融資餘額 ${md(g.d)} 是 ${c(g.v)} 萬張，比 ${md(g.pk)} 的 ${c(g.pv)} 萬張變動 ${sg(g.chg,0)}%。`+(g.yoy!=null?`和 ${g.yd.slice(0,4)} 年 ${md(g.yd)} 比是 ${sg(g.yoy,0)}%。`:'');
   if(D.fc){const F=D.fc,Y=F.year;$('fch').textContent=`${Y} 年 GDP 預測：${F.rows.length} 家機構`;$('fcp').textContent=`成長率（%），由高到低。中位數 ${f(F.med1)}%，最高是${F.hi[0]}的 ${f(F.hi[1],1)}%，最低是 ${F.lo[0]} 的 ${f(F.lo[1],1)}%。`;
     $('y0').textContent=`${Y-1}`;$('y1').textContent=`${Y}`;$('y2').textContent=`${Y} CPI`;const q=v=>v==null?'—':Number.isInteger(v)?v:+v.toFixed(2);
     $('fc').replaceChildren(...F.rows.map(x=>E('tr',{},E('td',{},E('a',{href:x.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:x.n})),td(q(x.g0),1),td(b(q(x.g1)),1),E('td',{class:'n hs',text:q(x.prev)}),td(q(x.c1),1),td(md(x.d)+(x.old?'（舊）':''),1))),E('tr',{},td(b('中位數')),td(b(f(F.med0)),1),td(b(f(F.med1)),1),E('td',{class:'hs'}),td(b(f(F.cpi1)),1),td('',1)));

@@ -1,5 +1,5 @@
 """預期與情緒：消費者信心、國泰調查、選擇權尾部風險、央行語氣、新聞語氣、台灣褐皮書。輸出 data/mood.json。"""
-import datetime as dt
+import datetime as dt, json
 import numpy as np
 from fetch import TZ
 from growth import load, pr, yoy
@@ -39,7 +39,7 @@ def main():
     LAB = {"就業": "就業機會", "家庭經濟": "家庭經濟狀況", "景氣": "國內經濟景氣", "耐久財": "買耐久財的時機", "房地產": "買房地產的時機"}
     # 央行語氣
     h, d_ = B["緊縮用詞"], B["寬鬆用詞"]; tone = {d: 100 * (h[d] - d_[d]) / max(h[d] + d_[d], 1) for d in h}; td = sorted(tone); pk = sorted(P); rate = lambda d, k=0: P[max(x for x in pk if x <= (dt.date.fromisoformat(d) + dt.timedelta(k)).isoformat())]
-    nx = [(tone[x], rate(y, 3) - rate(x, 3), rate(x, 3) - rate(x, -20)) for x, y in zip(td, td[1:])]; hawk = [n for n in nx if n[0] >= 40]; dove = [n for n in nx if n[0] <= -40]; up = lambda Q: 100 * np.mean([q[1] > 0 for q in Q]); dn = lambda Q: 100 * np.mean([q[1] < 0 for q in Q]); hiked = [n for n in nx if n[2] > 0]; soft = [n for n in hiked if n[0] < 40]
+    nx = [(tone[x], rate(y, 3) - rate(x, 3), rate(x, 3) - rate(x, -20)) for x, y in zip(td, td[1:])]; hawk = [n for n in nx if n[0] >= 40]; dove = [n for n in nx if n[0] <= -40]; up = lambda Q: 100 * np.mean([q[1] > 0 for q in Q]); dn = lambda Q: 100 * np.mean([q[1] < 0 for q in Q]); PL = json.load(open("data/policy.json", encoding="utf-8")); rep, rn, rd = PL["rep"], PL["rep_n"], PL["rep_dn"]
     tl = td[-1]; allup = up(nx)
     # 新聞
     nd = sorted(N["標題則數"]); net = {d: 100 * (N["正向"][d] - N["負向"][d]) / N["標題則數"][d] for d in nd}; ready = len(nd) >= 60
@@ -48,7 +48,7 @@ def main():
     ld = f"選擇權價格隱含未來 30 天大盤跌一成以上的機率是 {pd_[t0]:.0f}%，在 2010 年以來排第 {pc:.0f} 百分位。消費者信心指數 {C['總指數'][cm]:.1f}，一年前 {C['總指數'][y1]:.1f}。"
     view = [["股市", f"避險需求很強，但不等於會跌。這個機率超過 10% 的 {len(big)} 個月裡，之後一個月真的跌一成的只有 {sum(s[2] <= -10 for s in big)} 次，平均報酬 {np.mean([s[2] for s in big]):+.1f}%。漲一成以上的隱含機率也有 {pu[t0]:.0f}%，所以我們判斷市場預期的是大波動，不是單邊下跌。" if fear else f"選擇權沒有顯示明顯的避險需求。漲一成以上的隱含機率是 {pu[t0]:.0f}%。"],
             ["消費者", f"六個分項中，購買耐久財時機一年掉了 {abs(C['購買耐久財時機'][cm] - C['購買耐久財時機'][y1]):.0f} 點，在 2016 年以來排第 {pcd:.0f} 百分位。" + (f"國泰的調查也顯示，大額消費意願從 10 月的 19.1 降到 12.0。" if ct else "") + f"認為未來半年就業會變差的人占 {BAD['就業'][am]:.0f}%，一年前是 {BAD['就業'][ay]:.0f}%；認為物價會大漲的占 {big_[am]:.0f}%，一年前是 {big_[ay]:.0f}%。但信心指數對消費沒有預測力：和下一季實質消費的相關是 {cc(C['總指數'], 1):.2f}，方向還相反。我們不會因為信心低就下修消費。"],
-            ["央行", f"{int(tl[5:7])} 月決議的用詞是 2000 年以來{'最偏緊縮的一批' if np.mean([tone[tl] >= v for v in tone.values()]) > .95 else '偏緊縮' if tone[tl] > 0 else '偏寬鬆'}，淨語氣 {tone[tl]:+.0f}。過去淨語氣高於 +40 的 {len(hawk)} 次會議，下一次會議有 {up(hawk):.0f}% 再升息。但只要剛升過息，下次再升的比率本來就有 {up(hiked):.0f}%，所以語氣只是佐證。" if tone[tl] >= 40 else f"最近一次決議的淨語氣是 {tone[tl]:+.0f}，過去這個水準下一次升息的比率不高。"]]
+            ["央行", f"{int(tl[5:7])} 月決議的用詞是 2000 年以來{'最偏緊縮的一批' if np.mean([tone[tl] >= v for v in tone.values()]) > .95 else '偏緊縮' if tone[tl] > 0 else '偏寬鬆'}，淨語氣 {tone[tl]:+.0f}。過去淨語氣高於 +40 的 {len(hawk)} 次會議，下一次會議有 {up(hawk):.0f}% 再升息。但只要剛升過息，下次再升的比率本來就有 {rep:.0f}%，所以語氣只是佐證。" if tone[tl] >= 40 else f"最近一次決議的淨語氣是 {tone[tl]:+.0f}，過去這個水準下一次升息的比率不高。"]]
     FM = load("firms"); s12 = lambda k: {m: sum(FM[k][pr(m, j)] for j in range(12)) for m in FM[k] if pr(m, 11) in FM[k]}; nb, db = s12("公司新設｜總計"), s12("公司解散｜總計"); fm = max(nb); fy = pr(fm); net_ = {m: nb[m] - db[m] for m in nb if m in db}; IN = []
     for k in FM:
         if k.startswith("公司新設｜") and k[5:] not in ("總計", "未分類"):
@@ -72,12 +72,11 @@ def main():
                line("認為就業與家庭經濟會變差的人", "稍壞與壞很多的合計。", sorted(BAD["就業"]), dict(jb=[BAD["就業"][m] for m in sorted(BAD["就業"])], hb=[BAD["家庭經濟"].get(m) for m in sorted(BAD["就業"])]), dict(jb="就業變差", hb="家庭經濟變差"), len(BAD["就業"]), d=0, step=10, zero=True, cols=["s1", "s2"])]
     if ct: blocks.append(table("國泰國民經濟信心調查", f"民眾預期 2027 年 GDP 成長 {CATHAY['gdp']:.2f}%，通膨 {CATHAY['cpi']:.2f}%。{CATHAY['above2']}% 的人認為通膨會高於 2%。", ["項目", *CATHAY["cols"]], [[n, f"{x:+.1f}", f"{y:+.1f}"] for n, x, y in CATHAY["rows"]], (1, 2), after="人工填寫，來源是國泰金控新聞稿與經濟日報。"))
     blocks += [line("央行決議的語氣", "國內段落的緊縮用詞減寬鬆用詞，除以兩者合計。+100 全是緊縮用詞，−100 全是寬鬆用詞。", td, dict(t=[tone[d] for d in td]), dict(t="淨語氣"), 41, [["十年", 41], ["全部", len(td)]], ref=0, d=0, step=50, unit="", lab="d"),
-               table("語氣能不能預測下次會議", f"2000 年以來 {len(nx)} 次會議。", ["這次的淨語氣", "次數", "下次升息", "下次降息"], [["+40 以上", str(len(hawk)), f"{up(hawk):.0f}%", f"{dn(hawk):.0f}%"], ["−40 到 +40", str(len(nx) - len(hawk) - len(dove)), f"{up([n for n in nx if -40 < n[0] < 40]):.0f}%", f"{dn([n for n in nx if -40 < n[0] < 40]):.0f}%"], ["−40 以下", str(len(dove)), f"{up(dove):.0f}%", f"{dn(dove):.0f}%"], ["對照：這次剛升息", str(len(hiked)), f"{up(hiked):.0f}%", f"{dn(hiked):.0f}%"]], (1, 2, 3), after=f"升息當次的決議本來就會用緊縮用詞，所以要和「剛升息」比。只知道剛升息時，下次再升的比率是 {up(hiked):.0f}%；語氣高於 +40 時是 {up(hawk):.0f}%。{'語氣有額外的資訊，但樣本很少。' if up(hawk) > up(hiked) + 5 else '語氣沒有比「剛升息」多出太多資訊。'}"),
+               table("語氣能不能預測下次會議", f"2000 年以來 {len(nx)} 次會議。", ["這次的淨語氣", "次數", "下次升息", "下次降息"], [["+40 以上", str(len(hawk)), f"{up(hawk):.0f}%", f"{dn(hawk):.0f}%"], ["−40 到 +40", str(len(nx) - len(hawk) - len(dove)), f"{up([n for n in nx if -40 < n[0] < 40]):.0f}%", f"{dn([n for n in nx if -40 < n[0] < 40]):.0f}%"], ["−40 以下", str(len(dove)), f"{up(dove):.0f}%", f"{dn(dove):.0f}%"], ["對照：這次剛升息", str(rn), f"{rep:.0f}%", f"{rd:.0f}%"]], (1, 2, 3), after=f"升息當次的決議本來就會用緊縮用詞，所以要和「剛升息」比。只知道剛升息時，下次再升的比率是 {rep:.0f}%；語氣高於 +40 時是 {up(hawk):.0f}%。{'語氣有額外的資訊，但樣本很少。' if up(hawk) > rep + 10 else '語氣沒有比「剛升息」多出太多資訊。'}"),
                table("決議談了什麼", "各主題用詞出現次數。", ["會議", "房市", "人工智慧", "貿易政策", "不確定"], [[d.replace("-", "/")[:7], *[f"{B['主題｜' + k][d]:.0f}" for k in ("房市", "人工智慧", "貿易政策", "不確定")]] for d in td[:-7:-1]], (1, 2, 3, 4)),
                (line("財經新聞標題語氣", "三家媒體當天財經標題，正向減負向，占全部則數。", nd, dict(n=[net[d] for d in nd]), dict(n="淨語氣"), 90, ref=0, d=0, step=20, lab="d") if ready else table("財經新聞標題語氣", "三家媒體的財經標題，用固定詞表判斷正向或負向。2026 年 12 月 23 日開始累積，滿 60 天才畫圖與檢驗。", ["日期", "則數", "正向", "負向", "淨語氣"], [[d.replace("-", "/"), f"{N['標題則數'][d]:.0f}", f"{N['正向'][d]:.0f}", f"{N['負向'][d]:.0f}", f"{net[d]:+.0f}%"] for d in nd[:-8:-1]], (1, 2, 3, 4)))]
     note = ["選擇權機率是風險中立機率，含有保險費，不是真正的發生機率。", "央行語氣只數詞，看不懂否定句與語境。詞表寫死在程式裡，任何人重跑都會得到同樣的數字。", "褐皮書與國泰調查由人工整理，過期會自動隱藏。我們沒有保存新聞全文，只存則數。"]
     emit("mood", t0, h1, ld, [["跌一成機率", f"{pd_[t0]:.0f}%", f"漲一成 {pu[t0]:.0f}%"], ["隱含波動度", f"{iv[t0]:.0f}%", f"2010 年以來平均 {a[:, 3].mean():.0f}%"], ["消費者信心", f"{C['總指數'][cm]:.1f}", f"一年前 {C['總指數'][y1]:.1f}"], ["央行語氣", f"{tone[tl]:+.0f}", f"上次 {tone[td[-2]]:+.0f}"]], view, blocks, note, ["txo", "twse", "cci", "ccidist", "cbctext", "policy", "news", "gdpexp", "firms"],
          tail_track=f"過去這個機率超過 10% 的 {len(big)} 個月裡，之後一個月真的跌一成的只有 {sum(x[2] <= -10 for x in big)} 次。", tail=r(pd_[t0], 1), tail_up=r(pu[t0], 1), cci=r(C["總指數"][cm], 1), tone=r(tone[tl], 0), spark=dict(months=om[-61:], dn=[r(pd_[ms_o[m]]) for m in om[-61:]], up=[r(pu[ms_o[m]]) for m in om[-61:]]))
-    print("hiked", len(hiked), up(hiked), "soft", len(soft), up(soft) if soft else None, "hawk", len(hawk), up(hawk), "base", allup, bins)
 
 if __name__ == "__main__": main()

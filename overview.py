@@ -65,7 +65,7 @@ def log(fc, today):
 
 def main():
     I, G, J, D, F, C, K, B, W = (json.load(open(f"data/{k}.json", encoding="utf-8")) for k in ("inflation", "growth", "labor", "gdp", "finance", "cycle", "outlook", "policy", "cpinow"))
-    st = json.load(open("db/_status.json", encoding="utf-8")); now = dt.datetime.now(TZ); today = now.strftime("%Y-%m-%d")
+    st = json.load(open("db/_status.json", encoding="utf-8")); from finance import RATE; st["policy"]["last"] = max([st["policy"]["last"], *RATE]); now = dt.datetime.now(TZ); today = now.strftime("%Y-%m-%d")
     s = {k: v[-1] for k, v in I["series"].items()}; ago = lambda k, n: I["series"][k][-1 - n]
     non, ai, diff = (G["series"][k][-1] for k in ("non", "ai", "diff")); job = J["series"]["mom"][-1]; n_on = sum(x["on"] for x in J["lights"])
     hot = s["sticky"] >= 2.2 or s["wide"] >= 55
@@ -73,7 +73,7 @@ def main():
         ("AI 降溫，其他產業接手" if non > .2 else "AI 與其他產業都偏弱" if non < -.2 else "景氣接近長期平均")
     b = "通膨壓力已經擴散" if hot else "通膨還沒有傳到慢變的價格" if s["cpi"] > 2 else "通膨溫和"
     gd = f"{D['ql']} GDP 估計年增 {D['est']:.1f}%，上季是 {D['prev']:.1f}%。"
-    gd += f"{K['year']}八成機率落在 {K['yq'][1]:.0f}% 到 {K['yq'][5]:.0f}%。"
+    gd += f"{K['year']}八成機率落在 {K['yq'][1]:.1f}% 到 {K['yq'][5]:.1f}%。"
     view = [gd + f"非 AI 活動指數 {non:+.2f}，AI 指數 {ai:+.2f}。非 AI 細業只有 {diff:.0f}% 在成長。" if diff < 60 else gd + f"非 AI 活動指數 {non:+.2f}，{diff:.0f}% 的非 AI 細業在成長。",
             f"失業率 {J['u']:.2f}%" + (f"，{J['since']} 年以來同月最低" if J["since"] and int(J["month"][:4]) - J["since"] >= 5 else "") + f"。失業給付今年累計年增 {J['ytd']:.0f}%，" + ("增加集中在服務業。" if J["cool"] else "行業之間沒有明顯集中。") + f"警訊燈亮 {n_on} 個。" + (f"但求供倍數降到 {J['job']['v']:.2f}，一年前是 {J['job']['p']:.2f}，徵才正在放慢。" if J["job"]["loose"] else ""),
             f"CPI 年增 {s['cpi']:.2f}%，黏性物價只有 {s['sticky']:.2f}%。漲價廣度是 {s['wide']:.0f}%，一年前是 {ago('wide', 12):.0f}%。" if not hot else f"CPI 年增 {s['cpi']:.2f}%，黏性物價 {s['sticky']:.2f}%，漲價廣度 {s['wide']:.0f}%。"]
@@ -84,10 +84,11 @@ def main():
     lead = f"GDP 年增率會從第四季的 {D['est']:.0f}% 左右" + (f"逐季放慢，到 {K['year'][:4]} 年底約 {q4:.0f}%。" if slow else "大致持平。") + f"{int(W['month'][5:])} 月 CPI 年增估計 {W['est']:.1f}%，{'比上月低' if W['est'] < W['prev'] - .05 else '比上月高' if W['est'] > W['prev'] + .05 else '和上月差不多'}。"
     view.insert(2, f"金融壓力指數 {F['stress']:.0f}，屬於{F['level']}。股市離一年高點 {F['dd']:.0f}%。")
     view.append((pol["text"] if pol else "") + f"實質利率只有 {B['real']:.1f}%，政策還不算緊。" * (B["real"] < B["real_n"] - .3))
+    bn = next(p["raw"] for p in F["parts"] if p["n"] == "退票金額比率")
     med = next(k for k in cr["kpi"] if k[0] == "機構預測中位數")
     brief = [["現在", f"{a}。" + (f"非 AI 細業只有 {diff:.0f}% 在成長。" if diff < 60 else f"{diff:.0f}% 的非 AI 細業在成長。") + f"失業率 {J['u']:.2f}%，" + (f"但求供倍數降到 {J['job']['v']:.2f}，徵才在放慢。" if J["job"]["loose"] else "徵才沒有明顯放慢。")],
              ["利率", (f"央行在 {int(pol['date'][5:7])} 月 {int(pol['date'][8:10])} 日決議後，" if pol else "") + f"重貼現率是 {B['rate']:.3f}%。扣掉核心通膨後，實質利率是 {B['real']:.1f}%，" + (f"低於 2009 到 2019 年平均的 {B['real_n']:.1f}%，政策還不算緊。" if B["real"] < B["real_n"] - .3 else f"接近或高於 2009 到 2019 年平均的 {B['real_n']:.1f}%。") + f"機構對 {med[2][:4]} 年底重貼現率的預測，中位數是 {med[1]}。"],
-             ["最大的風險", f"股市離一年高點 {F['dd']:.0f}%，金融壓力指數 {F['stress']:.0f}（{F['level']}）。" + (f"公司債壓力還在 {cr['cmdi']:.0f}，所以目前是股市重估，不是信用危機。" if cr["cmdi"] < 70 and F["stress"] >= 70 else f"公司債壓力也到 {cr['cmdi']:.0f}，要小心信用問題。" if cr["cmdi"] >= 70 else "金融市場沒有明顯異常。")]]
+             ["最大的風險", f"股市離一年高點 {F['dd']:.0f}%，金融壓力指數 {F['stress']:.0f}（{F['level']}）。" + (f"公司債壓力是 {cr['cmdi']:.0f}，還沒到 70，退票比率 {bn} 也沒有升高。所以目前是股市重估，不是信用危機。" if cr["cmdi"] < 70 and F["stress"] >= 70 and next(p["v"] for p in F["parts"] if p["n"] == "退票金額比率") < 60 else f"公司債壓力是 {cr['cmdi']:.0f}，還沒到 70，但退票比率已經偏高，要留意信用面。" if cr["cmdi"] < 70 and F["stress"] >= 70 else f"公司債壓力也到 {cr['cmdi']:.0f}，要小心信用問題。" if cr["cmdi"] >= 70 else "金融市場沒有明顯異常。")]]
     brief = [[t, re.sub(r"-(?=\d)", "−", x)] for t, x in brief]; sg = lambda v: f"{v:+.2f}".replace("-", "−")
     watch = [["CPI 年增率", f"{s['cpi']:.2f}%", "連續兩個月低於 2%", "通膨回落比預期快"], ["訂單存貨領先指數", sg(nat["lead_"]), "轉為負值", "成長與營收預測要下修"], ["公司債壓力指數", f"{cr['cmdi']:.0f}", "超過 70", "股市重估變成信用問題，成長預測要下修"]]
     view = [re.sub(r"-(?=\d)", "−", t) for t in view]
@@ -97,15 +98,15 @@ def main():
     LOW = {"cycle": "這是機率模型，可信度中低，請連同頁內的限制一起看", "mood": "選擇權隱含機率、消費者預期與新聞情緒"}
     out = dict(updated=now.strftime("%Y-%m-%d %H:%M"), days=days, month=I["month"], headline="，".join(h), h=h, lead=re.sub(r"-(?=\d)", "−", lead), forecasts=FC, brief=brief, watch=watch, low=LOW, summary=" ".join(view[:4]), view=view, policy=pol,
         cpi=s["cpi"], trim=s["trim"], sticky=s["sticky"], wide=s["wide"], non=non, non_prev=G["series"]["non"][-7], ai=ai, diff=diff, gdp=D["est"], gdp_q=D["q"], gdp_prev=D["prev"], gdp_lo=D["lo"], gdp_hi=D["hi"], u=J["u"], wage=J["wage"], lights=n_on, stress=F["stress"], stress_level=F["level"], fci=F["fci"], fci_prev=F["fci2"], finance_date=F["date"], risk_lo=K["yq"][1], risk_hi=K["yq"][5], risk_mid=K["yq"][3], risk_year=K["year"], cpi_p2=K["cpi"]["p2"], cpi_now=W["est"], cpi_now_m=W["month"], cpi_now_band=W["band"], rate=B["rate"], rate_eff=B["eff_now"], hike_p=None if B["stale"] else B["p"][2], next_meeting=B["next"], rec_now=C["now"], rec_year=C["year"], growth_month=G["month"],
-        topics=[dict(id="growth", name="景氣", month=G["month"], h1=G["h1"], lead=G["lead"], spark=dict(months=G["months"][-37:], ai=G["series"]["ai"][-37:], non=G["series"]["non"][-37:])),
-                dict(id="gdp", name="GDP 預估", month=D["q"], h1=D["h1"], lead=D["lead"], spark=dict(months=D["spark"]["months"], gdp=D["spark"]["gdp"])),
-                dict(id="outlook", name="展望風險", month=K["q"], h1=K["h1"], lead=K["lead"], spark=dict(past=K["past"], fan=K["fan"])),
-                dict(id="labor", name="就業", month=J["month"], h1=J["h1"], lead=J["lead"], spark=dict(months=J["months"][-61:], level=J["series"]["level"][-61:], mom=J["series"]["mom"][-61:])),
-                dict(id="finance", name="金融與預期", month=F["now"], h1=F["h1"], lead=F["lead"], spark=dict(months=F["s"]["months"][-61:], stress=F["s"]["series"]["stress"][-61:])),
-                dict(id="policy", name="政策利率", month=B["em"], h1=B["h1"], lead=B["lead"], spark=dict(months=B["a"]["months"][-73:], pol=B["a"]["series"]["pol"][-73:], eff=B["a"]["series"]["eff"][-73:])),
-                dict(id="inflation", name="通膨", month=I["month"], h1=I["h1"], lead=I["lead"], spark=dict(months=I["months"][-37:], cpi=I["series"]["cpi"][-37:], sticky=I["series"]["sticky"][-37:])),
+        topics=[dict(id="growth", kpi=[f"{non:+.2f}".replace("-", "−"), "非 AI 活動指數"], name="景氣", month=G["month"], h1=G["h1"], lead=G["lead"], spark=dict(months=G["months"][-37:], ai=G["series"]["ai"][-37:], non=G["series"]["non"][-37:])),
+                dict(id="gdp", kpi=[f"{D['est']:.1f}%", "本季年增"], name="GDP 預估", month=D["q"], h1=D["h1"], lead=D["lead"], spark=dict(months=D["spark"]["months"], gdp=D["spark"]["gdp"])),
+                dict(id="outlook", kpi=[f"{K['yq'][3]:.1f}%", f"{K['year']}中位數"], name="展望風險", month=K["q"], h1=K["h1"], lead=K["lead"], spark=dict(past=K["past"], fan=K["fan"])),
+                dict(id="labor", kpi=[f"{J['u']:.2f}%", "失業率"], name="就業", month=J["month"], h1=J["h1"], lead=J["lead"], spark=dict(months=J["months"][-61:], level=J["series"]["level"][-61:], mom=J["series"]["mom"][-61:])),
+                dict(id="finance", kpi=[f"{F['stress']:.0f}", "金融壓力"], name="金融與預期", month=F["now"], h1=F["h1"], lead=F["lead"], spark=dict(months=F["s"]["months"][-61:], stress=F["s"]["series"]["stress"][-61:])),
+                dict(id="policy", kpi=[f"{B['rate']:.3f}%", "重貼現率"], name="政策利率", month=B["em"], h1=B["h1"], lead=B["lead"], spark=dict(months=B["a"]["months"][-73:], pol=B["a"]["series"]["pol"][-73:], eff=B["a"]["series"]["eff"][-73:])),
+                dict(id="inflation", kpi=[f"{s['cpi']:.2f}%", "CPI 年增"], name="通膨", month=I["month"], h1=I["h1"], lead=I["lead"], spark=dict(months=I["months"][-37:], cpi=I["series"]["cpi"][-37:], sticky=I["series"]["sticky"][-37:])),
                 dict(id="cycle", name="景氣收縮機率", month=C["month"], h1=C["h1"], lead=C["lead"], spark=dict(months=C["a"]["months"][-73:], pnow=C["a"]["series"]["pnow"][-73:]))],
-        more=more(), db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "error", "checked")}) for k, v in st.items()],
+        more=more(), db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "late", "error", "checked")}) for k, v in st.items()],
         sources_ok=sum(bool(v.get("ok")) for v in st.values()), sources=len(st))
     json.dump(out, open("data/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(out["headline"]); print(*view, sep="\n")

@@ -52,7 +52,8 @@ def main():
         if m >= "2005-01" and pr(m, 119) in un and m in un: hist[m] = ty(rn, c3[m], 2 * (np.mean([un[pr(m, j)] for j in range(120)]) - un[m]), .5)
     hm = [m for m in es if m in hist]; dev = {a: mean({m: A[m] - hist[m] for m in hist}, a, b) for a, b in (("2009-01", "2019-12"), ("2022-01", max(hist)))}
     # 三、下次會議
-    Q = [f"{y}-{k:02d}" for y in range(1999, int(cur[:4]) + 1) for k in (3, 6, 9, 12)]; Q = [q for q in Q if q <= cur]; dec = {q: float(np.sign(round(R[q] - R[pr(q, 3)], 4))) for q in Q}; ld = lambda S, m: S[m] if m in S else S[max(S)]; gq = lambda q: qp(f"{q[:4]}Q{int(q[5:]) // 3}")
+    # 月底開會、次月 1 日生效的決議，要算在開會那一季，所以看次月 1 日的利率
+    Q = [f"{y}-{k:02d}" for y in range(1999, int(cur[:4]) + 1) for k in (3, 6, 9, 12)]; Q = [q for q in Q if q <= cur]; RM = lambda q: at(min(pr(q, -1) + "-01", today)); dec = {q: float(np.sign(round(RM(q) - RM(pr(q, 3)), 4))) for q in Q}; ld = lambda S, m: S[m] if m in S else S[max(S)]; gq = lambda q: qp(f"{q[:4]}Q{int(q[5:]) // 3}")
     def feat(q, lag): return dict(lag=lag, core=ld(core, pr(q, 1)) - GOAL, us=ld(us, q) - ld(us, pr(q, 6)), gdp=float(np.clip(gd.get(gq(q), gy) - 4, -6, 6)) / 3)
     KS = (["lag"], ["lag", "us", "gdp"], ["lag", "core", "us", "gdp"]); QS = Q[2:]; F = {q: feat(q, dec[pr(q, 3)]) for q in QS}; Y = np.array([dec[q] for q in QS]); X = [np.array([[F[q][k] for k in ks] for q in QS]) for ks in KS]
     bt = []
@@ -82,7 +83,7 @@ def main():
         view.append((f"我們判斷 2027 年上半年會再升一次半碼，到 {tgt:g}%，然後停下來。" if up >= 40 and soft and q2[:4] == "2027" else f"我們判斷下次會議{call}。") + f"{nm}的機率約 {up:.0f}%，到 {int(q2[5:])} 月底前至少升一次的機率約 {any2 * 100:.0f}%。" + (f"不會連續升很多次，因為 CPI 一年後的中位數是 {O['cpi']['v'][3]:.1f}%，低於 2%，而且下半年成長會放慢。" if soft else ""))
         lo, hi = nxt(q1, lag, 1.8)[2], nxt(q1, lag, 2.8)[2]; view.append(f"模型主要靠央行的慣性：核心通膨是 1.8% 或 2.8%，下次升息機率都在 {min(lo, hi) * 100:.0f}% 到 {max(lo, hi) * 100:.0f}%。所以它看不到突發狀況。我們會因為三件事改變看法：CPI 連續兩個月低於 2%、退票增加、股市再大跌。任何一件發生，央行都可能先停下來。")
     out = dict(updated=now.strftime("%Y-%m-%d %H:%M"), date=today, h1=mn(h1), lead=mn(lead), view=[mn(t) for t in view], rate=rate, eff=r(eff), eff_now=r(eff + rate - A[em]), em=em, add=r(add), alt=[r(min(alt + [add])), r(max(alt + [add]))], wt=r(wt), grp={k: r(v) for k, v in grp.items()}, items=items, rr=r(rr[rm_]), rr_m=rm_, rr0=r(mean(rr, N0, N1)), real=r(rc), real_trim=r(rate - trim), real_n=r(rn), core=r(pi), core_m=cm, un=un[um], ubar=r(ubar), rules=rules, gdp_rule=r(gdp_rule, 1), gy=r(gy, 1), dev=[r(x) for x in dev.values()],
-        next=NEXT, stale=stale, p=[r(x * 100, 0) for x in p1], each=[r(min(each) * 100, 0), r(max(each) * 100, 0)], any2=r(any2 * 100, 0), rep=r(rep * 100, 0), rep_n=len(aft), ll=[r(ll(7), 3), r(ll(5), 3), r(ll(6), 3)], acc=r(acc * 100, 0), same=r(same * 100, 0), nbt=len(bt), bt=[[x[0], r(x[2], 4), r(x[4], 4)] for x in bt], cyc=cyc, fed=ld(us, cur),
+        next=NEXT, stale=stale, p=[r(x * 100, 0) for x in p1], each=[r(min(each) * 100, 0), r(max(each) * 100, 0)], any2=r(any2 * 100, 0), rep=r(rep * 100, 0), rep_n=len(aft), rep_dn=r(100 * np.mean([x < 0 for x in aft]), 0), since=max(d for d in days if d <= today), ll=[r(ll(7), 3), r(ll(5), 3), r(ll(6), 3)], acc=r(acc * 100, 0), same=r(same * 100, 0), nbt=len(bt), bt=[[x[0], r(x[2], 4), r(x[4], 4)] for x in bt], cyc=cyc, fed=ld(us, cur),
         a=dict(months=es, series=dict(pol=[r(A[m]) for m in es], eff=[r(A[m] + pm[m][0]) for m in es])), b=dict(months=hm, series=dict(pol=[r(A[m]) for m in hm], rule=[r(hist[m]) for m in hm])))
     json.dump(out, open("data/policy.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(h1, lead, *view, sep="\n"); print({k: out[k] for k in out if k not in ("a", "b", "view")})

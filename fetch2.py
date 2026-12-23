@@ -138,20 +138,13 @@ def s_upprice():
         for n, p, v in dg_xml(get(U[f])): yield f"{t}｜{n}", p, v
 
 def s_txo():
-    """臺指選擇權隱含的波動度與尾部機率。2010 年起補每月最後一個交易日，之後每天補最近五個交易日。"""
+    """臺指選擇權隱含的波動度與尾部機率。期交所開放介面只給最近一個交易日，每天存一筆。2026-12-23 以前的歷史已經算好存在 db。"""
     from txo import calc
-    T = sorted({p for (_, p) in latest("twse") if p >= "2010-01"}); have = {p for (_, p) in latest("txo")}; got = 0
-    ends = [d for d, n in zip(T, T[1:]) if d[:7] != n[:7]]
-    for d in sorted((set(ends + T[-5:]) - have) | {max(have, default=T[-1])}):
-        q = d.replace("-", "/")
-        try: R = rows_csv(post("https://www.taifex.com.tw/cht/3/optDataDown", f"down_type=1&commodity_id=TXO&commodity_id2=&queryStartDate={q}&queryEndDate={q}"))
-        except RuntimeError: continue
-        i = 17; r = calc([(x[2].strip(), num(x[3]), x[4], num(x[10])) for x in R[1:] if len(x) > 11 and x[1].strip() == "TXO" and (len(x) <= i or x[i] != "盤後")], d)
-        if r:
-            got += 1
-            for n, v in r.items(): yield n, d, v
-        time.sleep(1)
-    if not got: raise RuntimeError("期交所沒有回應或解析失敗")
+    J = [x for x in json.loads(get("https://openapi.taifex.com.tw/v1/DailyMarketReportOpt")) if x["Contract"] == "TXO" and x["TradingSession"] == "一般"]
+    if not J: raise RuntimeError("期交所沒有回應")
+    d = period(J[0]["Date"]); r = calc([(x["ContractMonth(Week)"].strip(), num(x["StrikePrice"]), x["CallPut"], num(x["SettlementPrice"])) for x in J], d)
+    if not r: raise RuntimeError("解析失敗")
+    for n, v in r.items(): yield n, d, v
 
 def s_cbctext():
     """央行理監事會決議全文：只存用詞次數，不存文字。"""

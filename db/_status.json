@@ -475,17 +475,17 @@
   "revised": 0
  },
  "margind": {
-  "name": "上市融資餘額（日）",
+  "name": "上市融資張數（日）",
   "org": "證交所",
   "freq": "D",
   "checked": "2026-12-23",
-  "changed": "2026-12-22",
+  "changed": "2026-12-23",
   "ok": true,
   "error": null,
   "series": 1,
   "last": "2026-12-22",
   "first": "2025-01-22",
-  "added": 0,
+  "added": 2,
   "revised": 0
  },
  "oil": {
@@ -569,7 +569,7 @@
   "series": 4,
   "last": "2026-12-23",
   "first": "2010-01-29",
-  "added": 4,
+  "added": 0,
   "revised": 0
  },
  "cci": {

@@ -47,7 +47,7 @@ load('data/index.json',D=>{
   views(D.brief.map(x=>x[1]),D.brief.map(x=>x[0]));
   $('watch').replaceChildren(...D.watch.map(w=>E('tr',{},E('td',{text:w[0]}),E('td',{class:'n num'},E('b',{text:w[1]})),E('td',{text:w[2]}),E('td',{text:w[3]}))));
   if(D.policy)$('pol').append(`央行 ${D.policy.date} 決議來源：`,E('a',{href:D.policy.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:D.policy.src}));
-  $('more').replaceChildren(...D.topics.map(t=>E('tr',{},E('td',{},E('a',{href:t.id+'.html',text:t.name})),E('td',{text:(D.low||{})[t.id]||t.h1}),E('td',{class:'n'},E('b',{text:'—'})))),...(D.more||[]).map(m=>E('tr',{},E('td',{},E('a',{href:m.id+'.html',text:m.name}),E('small',{text:m.group})),E('td',{text:(D.low||{})[m.id]||m.h1}),(D.low||{})[m.id]?E('td',{class:'n'},E('b',{text:'—'})):E('td',{class:'n'},E('b',{text:m.kpi[1]}),E('small',{text:m.kpi[0]})))));
+  $('more').replaceChildren(...D.topics.map(t=>E('tr',{},E('td',{},E('a',{href:t.id+'.html',text:t.name})),E('td',{text:(D.low||{})[t.id]||t.h1}),t.kpi?E('td',{class:'n'},E('b',{text:t.kpi[0]}),E('small',{text:t.kpi[1]})):E('td',{class:'n'},E('b',{text:'—'})))),...(D.more||[]).map(m=>E('tr',{},E('td',{},E('a',{href:m.id+'.html',text:m.name}),E('small',{text:m.group})),E('td',{text:(D.low||{})[m.id]||m.h1}),(D.low||{})[m.id]?E('td',{class:'n'},E('b',{text:'—'})):E('td',{class:'n'},E('b',{text:m.kpi[1]}),E('small',{text:m.kpi[0]})))));
   dbt(D.db);
   $('note').append(E('p',{text:'首頁只放可信度中以上的預測，依過去的誤差與命中率評定。文字依固定規則由數據產生。每天傍晚更新，並存下當天的預測，之後用來對答案。'}),E('p',{text:'本站使用公開資料，為研究參考，不是投資建議。'}));
 });

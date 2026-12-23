@@ -147,6 +147,15 @@ def s_exports(i="8380", must=("電子零組件", "資通與視聽產品", "總�
         for n, x in zip(h[1:], r[1:]) if m else ():
             if num(x) is not None: yield n, f"{int(m[1])+1911}-{int(m[2]):02d}", num(x)
 
+def twse_open(path):
+    """證交所授權給政府資料開放平臺的下載點（資料集 11755、11680）。網站其他頁面禁止程式下載，不要改用。太頻繁會被擋，所以間隔要長。"""
+    for i in range(3):
+        try: R = rows_csv(get("https://www.twse.com.tw/" + path, 1))
+        except RuntimeError: R = []
+        if R and len(R[0]) > 3: time.sleep(3); return R[1:]
+        time.sleep(12 * (i + 1))
+    return []
+
 def s_twse():
     """加權指數每日收盤，2007 年起。每月一個請求，只補缺的月份與最近兩個月。"""
     have = {p[:7] for (_, p) in latest("twse")}; now = dt.datetime.now(TZ); y, m, todo = 2007, 1, []
@@ -155,24 +164,18 @@ def s_twse():
         if m > 12: y, m = y + 1, 1
     todo = [t for t in todo if t not in have or t in todo[-2:]]; got = 0
     for t in todo:
-        try: J = json.loads(get(f"https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date={t.replace('-', '')}01&response=json", 2))
-        except (RuntimeError, ValueError): continue
-        for r in J.get("data") or []:
-            a = r[0].strip().split("/"); v = num(r[4])
-            if len(a) == 3 and v: yield "加權指數", f"{int(a[0])+1911}-{a[1]}-{a[2]}", v; got += 1
-        time.sleep(.25)
+        for r in twse_open(f"indicesReport/MI_5MINS_HIST?response=open_data&date={t.replace('-', '')}01"):
+            m_ = re.fullmatch(r"(\d{3})(\d{2})(\d{2})", r[0].strip()); v = num(r[4]) if len(r) > 4 else None
+            if m_ and v: yield "加權指數", f"{int(m_[1])+1911}-{m_[2]}-{m_[3]}", v; got += 1
     if not got: raise RuntimeError("證交所沒有回應")
 
 def s_margind():
-    """上市融資餘額（億元）。2025 年起補每月最後一個交易日，之後每天補最近五個交易日。"""
+    """上市融資餘額（萬張），各檔加總。2025 年起補每月最後一個交易日，之後每天補最近五個交易日。"""
     T = sorted({p for (_, p) in latest("twse") if p >= "2025-01"}); have = {p for (_, p) in latest("margind")}
     ends = [d for d, n in zip(T, T[1:]) if d[:7] != n[:7]]; got = 0
     for d in sorted((set(ends + T[-5:]) - have) | {max(have, default=T[-1])}):          # 固定重抓最後一天，確認來源還活著
-        try: J = json.loads(get(f"https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date={d.replace('-', '')}&selectType=MS&response=json", 2))
-        except (RuntimeError, ValueError): continue
-        for r in (J.get("tables") or [{}])[0].get("data") or []:
-            if r[0].startswith("融資金額") and num(r[-1]): yield "上市融資餘額", d, round(num(r[-1]) / 1e5, 2); got += 1
-        time.sleep(1.5)
+        v = sum(num(r[6]) or 0 for r in twse_open(f"exchangeReport/MI_MARGN?response=open_data&selectType=ALL&date={d.replace('-', '')}") if len(r) > 6)
+        if v > 1e6: yield "上市融資餘額（萬張）", d, round(v / 1e4, 2); got += 1
     if not got: raise RuntimeError("證交所沒有回應")
 
 def s_produce():
@@ -283,7 +286,7 @@ SOURCES = {
  "tprice": ("進出口物價", "主計總處", "M", s_tprice),
  "gdpexp": ("GDP 支出面", "主計總處", "Q", s_gdpexp),
  "twse":   ("加權指數（日）", "證交所", "D", s_twse),
- "margind":("上市融資餘額（日）", "證交所", "D", s_margind),
+ "margind":("上市融資張數（日）", "證交所", "D", s_margind),
  "policy": ("央行政策利率", "央行", "D", lambda: wide(get(CBC + "EG28D01.csv"), {"重貼現": "重貼現率", "短期融通": "短期融通利率"})),
  "bounce": ("退票", "央行", "M", lambda: wide(get(CBC + "EF70M01.csv"), {"退票比率-金額": "退票金額比率"})),
  "lend":   ("銀行放款（部門別）", "央行", "M", lambda: wide(get(CBC + "EI86M01.csv"), {"合計-原始值": "放款合計", "公營事業-原始值": "公營事業", "民營企業-原始值": "民營企業", "個人等-原始值": "個人"})),
@@ -317,6 +320,16 @@ def latest(src):
 
 LOCAL = {"power"}          # 台電不回應 GitHub 的主機。官方檔保留近三年，在其他電腦執行 python fetch.py power 就能補齊
 
+# 多久沒有新的一期就提醒（從那一期結束算起的天數）。預設依頻率，公布較慢的來源個別放寬；政策利率有調整才會變，不檢查
+LAG = {"D": 12, "M": 75, "Q": 150, "S": 400}
+SLOW = dict(call=75, callx=75, mrt=60, claims=80, card=95, cbccard=95, jcic=185, debtx=185, housetw=220, tpehouse=220, ccat=400, vacancy=900, cbctext=110, policy=None, port=80)
+def late(k, fq, last):
+    n = SLOW.get(k, LAG.get(fq)); m = re.fullmatch(r"(\d{4})(?:Q(\d)|-(\d\d))?(?:-(\d\d))?", last or "")
+    if not n or not m: return False
+    if m[4]: end = dt.date.fromisoformat(last)
+    else: mo = int(m[2]) * 3 if m[2] else int(m[3] or 12); end = dt.date(int(m[1]) + mo // 12, mo % 12 + 1, 1) - dt.timedelta(1)
+    return (dt.date.fromisoformat(TODAY) - end).days > n
+
 def run(only=None):
     from fetch2 import MORE
     os.makedirs(DB, exist_ok=True); SOURCES.update(MORE)
@@ -343,9 +356,12 @@ def run(only=None):
                      added=sum(not x[3] for x in new), revised=sum(x[3] for x in new))
         except Exception as x:
             e.update(ok=False, error=f"{type(x).__name__}: {x}"[:160], added=0, revised=0)
+        e["late"] = late(k, fq, e.get("last"))
         st[k] = e; print(f"{'OK ' if e['ok'] else 'ERR'} {k:8} {e.get('first')}→{e.get('last')} 序列{e.get('series')} 新增{e['added']} 修正{e['revised']} {e['error'] or ''}", flush=True)
     json.dump(st, open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     bad = [k for k, e in st.items() if not e.get("ok")]
+    old_ = [f"{k}（{e['last']}）" for k, e in st.items() if e.get("late")]
+    if old_: print("久未更新：" + "、".join(old_))
     print(f"{len(st)-len(bad)}/{len(st)} 個來源正常" + (f"，失敗：{bad}" if bad else ""))
 
 if __name__ == "__main__": run(set(sys.argv[1:]))

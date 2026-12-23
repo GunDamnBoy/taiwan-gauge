@@ -30,7 +30,7 @@ def main():
               bars("六大產業 PMI", f"{zm(im)}，和 50 的差距。", [[n, v - 50, f"{v:.1f}，三個月前 {o:.1f}"] for n, v, o in ind], unit="", d=1, div=True),
               *([table("PMI 分項", f"{zm(SUB['m'])}。", ["項目", "本月", "上月"], [[a, f"{b:.1f}", "—" if o is None else f"{o:.1f}"] for a, b, o in SUB["rows"]], (1, 2), after="沒有開放資料，由人工依中經院新聞稿填寫。原物料價格 75.0 代表多數廠商的進貨成本還在上升。")] if show else []),
               table("這些指標能不能預測台灣", "和台灣非 AI 出口、核心通膨的相關係數。", ["指標", "出口同月", "出口半年後", "通膨一年後"], [[n, fm(cc(A, Xn, 0)), fm(cc(A, Xn, 6)), fm(cc(A, core, 12))] for n, A in (("供應鏈壓力", g), ("全球實質活動", k), ("中國景氣追蹤", c), ("台灣 PMI", P))], (1, 2, 3), after="數字越接近 1 關係越強。台灣自己的 PMI 對非 AI 出口最有用。")]
-    note = ["三個國際指數由美國聯準銀行編製，我們直接引用，沒有重算。", "全球實質活動以海運運價為基礎，戰爭或港口壅塞也會推高它，不一定代表需求強。", "PMI 各產業的歷史只從 2024 年 3 月開始。"]
+    note = ["三個國際指數由美國聯準銀行編製，我們直接引用，沒有重算。© Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.", "全球實質活動以海運運價為基礎，戰爭或港口壅塞也會推高它，不一定代表需求強。", "PMI 各產業的歷史只從 2024 年 3 月開始。"]
     emit("world", gm, h1, ld, [["供應鏈壓力", f"{g0:+.1f}", f"一年前 {g12:+.1f}"], ["全球實質活動", f"{ks:.0f}", "2000 年以來百分位"], ["製造業 PMI", f"{p0:.1f}", f"上月 {P[pr(pm, 1)]:.1f}"], ["非 AI 出口", f"{Xn[em]:+.0f}%", f"總出口 {X[em]:+.0f}%"]], view, blocks, note, ["gscpi", "igrea", "ccat", "pmi", "pmiind", "exports", "cpisp"],
          gscpi=r(g0), igrea_pct=r(ks, 0), pmi=p0, spark=dict(months=ms[-61:], g=[r(g[m]) for m in ms[-61:]]))
 
