@@ -973,5 +973,33 @@
   "first": "2014-01",
   "added": 0,
   "revised": 0
+ },
+ "jcicq": {
+  "name": "新增房貸季統計與年收入",
+  "org": "聯徵中心",
+  "freq": "Q",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 47,
+  "last": "2026Q3",
+  "first": "2009Q1",
+  "added": 3333,
+  "revised": 0
+ },
+ "debtx": {
+  "name": "同時有房貸與信貸、車貸的人數",
+  "org": "聯徵中心",
+  "freq": "M",
+  "checked": "2026-12-23",
+  "changed": "2026-12-23",
+  "ok": true,
+  "error": null,
+  "series": 10,
+  "last": "2026-07",
+  "first": "2012-01",
+  "added": 1750,
+  "revised": 0
  }
 }

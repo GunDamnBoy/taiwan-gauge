@@ -24,6 +24,38 @@ def s_jcic():
     for r in rows_csv(get(JC + "NewMortgage_Age.CSV")):
         if ok(r): yield f"新增房貸人數｜{r[2]}", ym(r), num(r[3]); yield f"新增房貸金額｜{r[2]}", ym(r), round(num(r[4]) / 1e5, 2)
 
+def ods(b):
+    """讀 ODS 第一張工作表，回傳每列的文字。空白重複欄最多展開 30 欄。"""
+    import zipfile, xml.etree.ElementTree as ET
+    T, O = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}", "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+    t = ET.fromstring(zipfile.ZipFile(io.BytesIO(b)).read("content.xml")).find(f".//{T}table")
+    for r in t.iter(f"{T}table-row"):
+        o = []
+        for c in r:
+            if c.tag == f"{T}table-cell": o += [c.get(f"{O}value") or "".join(c.itertext()).strip()] * min(int(c.get(f"{T}number-columns-repeated", 1)), 30)
+        yield o
+
+def s_jcicq():
+    """聯徵中心購置住宅貸款統計（季，流量）：整體與各年收入級距。比月檔早約一季公布。"""
+    P = "https://www.jcic.org.tw/main_ch/"; t = get(P + "docDetail.aspx?dWlkPTIxNyZwaWQ9MjE3JmRvY2lkPTMzMw").decode("utf-8", "replace"); n = 0
+    link = lambda k: P + html.unescape(re.search(rf"title='{k}[^']*' href='([^']+)'", t)[1])
+    for r in ods(get(link("表一 "))):
+        if len(r) > 8 and re.fullmatch(r"\d{4}Q\d", r[0]):
+            n += 1
+            for k, i in (("樣本數", 1), ("平均餘額（千元）", 2), ("核貸成數中位數", 6), ("核貸成數加權平均", 7), ("平均利率", 8)): yield k, r[0], num(r[i])
+    for r in ods(get(link("表十九 "))):
+        if len(r) > 3 and re.fullmatch(r"\d{4}Q\d", r[0]): yield f"人數｜{r[1]}", r[0], num(r[2]); yield f"平均餘額（千元）｜{r[1]}", r[0], num(r[3])
+    if n < 60: raise RuntimeError(f"只有 {n} 季")
+
+def s_debtx():
+    """聯徵中心：同時有兩種貸款的人數（月）。"""
+    for f, a, b in (("Mortgage_X_Credit_Amt.CSV", "房貸", "信貸"), ("Mortgage_X_Auto_Amt.CSV", "房貸", "車貸")):
+        for r in rows_csv(get(JC + f)):
+            if len(r) > 7 and r[0].isdigit() and "Y" in r[2] + r[3]:
+                k = {"YY": f"{a}與{b}都有", "YN": f"有{a}沒{b}", "NY": f"有{b}沒{a}"}[r[2] + r[3]]; p = f"{r[0]}-{int(r[1]):02d}"
+                yield f"{k}｜人數", p, num(r[4]) or num(r[5])
+                if k.endswith("都有"): yield f"{k}｜{a}餘額", p, round(num(r[6]) / 1e5, 2); yield f"{k}｜{b}餘額", p, round(num(r[7]) / 1e5, 2)
+
 def s_tpehouse():
     """臺北市住宅價格月指數與租金季指數（地政局）。"""
     roc = lambda s: f"{int(s.split('/')[0]) + 1911}-{s.split('/')[1]}"
@@ -285,6 +317,8 @@ def s_cpisa():
                 if isinstance(v, float) and v > 0: yield "總指數（季調）", f"{int(y) + 1911}-{j:02d}", round(v, 2)
 
 MORE = {
+ "jcicq":   ("新增房貸季統計與年收入", "聯徵中心", "Q", s_jcicq),
+ "debtx":   ("同時有房貸與信貸、車貸的人數", "聯徵中心", "M", s_debtx),
  "cardbk":  ("信用卡業務（逾期、轉銷、循環餘額）", "金管會銀行局", "M", s_cardbk),
  "fscbank": ("銀行資本、獲利與股市規模", "金管會", "M", s_fscbank),
  "ccidist": ("消費者信心調查作答比例", "中央大學", "M", s_ccidist),
