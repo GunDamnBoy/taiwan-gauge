@@ -204,7 +204,56 @@ def s_npl():
         if len(r) > 10 and r[0].isdigit() and num(r[9]) is not None and num(r[10]) is not None: S.setdefault((r[4].split(".")[-1], f"{r[0]}-{int(r[1]):02d}"), []).append((num(r[9]), num(r[10])))
     for (k, p), v in S.items(): yield f"年底逾放比｜{k}", p, round(sum(a * b for a, b in v) / sum(a for a, _ in v) * 100, 4)
 
+NS = "https://nstatdb.dgbas.gov.tw/dgbasall/webMain.aspx?"
+def nstat(funid):
+    """主計總處總體統計資料庫。先讀表格設定，再下載整張表的 CSV。產出 (欄名, 期別, 數值)，欄名去掉空白。年資料列略過。"""
+    c = json.loads(get(f"{NS}sys=212&x=2100&funid={funid}").decode("utf-8-sig")); c = c[0] if isinstance(c, list) else c
+    n, a, b = (len(c.get(k) or []) for k in ("fldName", "codName0", "codName1")); al = lambda k: f"0,{k}" if k else ""
+    R = [r for r in csv.reader(io.StringIO(get(f"{NS}sys=220&funid={funid}&outmode=12&outkind=1&ymf={c['minym']}&ymt={c['maxym']}&fldspc={al(n)}&codspc0={al(a)}&codspc1={al(b)}&cycle={ {41: 1, 42: 2}.get(c['cycleDef'], c['cycleDef']) }&compmode=0").decode("utf-8-sig"))) if r]
+    H = [re.sub(r"\s", "", h) for h in R[0]]; ok = 0
+    for r in R[1:]:
+        m = re.match(r"(\d+)年\s*(\d+)月", r[0])
+        if not m: continue
+        for h, v in zip(H[1:], r[1:]):
+            v = num(v.strip())
+            if v is not None: ok += 1; yield h, f"{int(m[1]) + 1911}-{int(m[2]):02d}", v
+    if ok < 100: raise RuntimeError(f"{funid} 只有 {ok} 筆")
+
+def s_jobserv():
+    """公立就業服務機構的求職與求才（勞動部）。"""
+    for h, p, v in nstat("A041103010"):
+        h = re.sub(r"\(.*?\)", "", h).replace("_", "｜")
+        if h.startswith(("求職人數", "求才人數", "求供倍數")): yield h, p, v
+
+def s_hours():
+    for h, p, v in nstat("A046401010"):
+        if h.endswith("/合計"): yield "每人每月工時｜" + h[:-3], p, v
+
+def s_ulc():
+    for h, p, v in nstat("A046601010"): yield h.replace("指數/", "｜"), p, v
+
+def s_leave():
+    """勞雇雙方協商減少工時（減班休息）。每月公布兩次。"""
+    for h, p, v in nstat("A041205010"): yield re.sub(r"\(.*?\)", "", h).replace("_", "｜"), p, v
+
+def s_cpisa():
+    """官方季節調整後 CPI。檔名固定，網址從統計表頁面找。"""
+    import xlrd
+    t = get("https://www.stat.gov.tw/cp.aspx?n=2665").decode("utf-8", "replace"); m = re.search(r'href="([^"]*cpisplsa\.xls)"', t)
+    s = xlrd.open_workbook(file_contents=get(html.unescape(m[1]) if m else "https://ws.dgbas.gov.tw/001/Upload/463/relfile/10315/2729/cpisplsa.xls")).sheet_by_index(0)
+    for i in range(s.nrows):
+        y = num(str(s.cell_value(i, 0)).strip())
+        if y and 40 < y < 300:
+            for j in range(1, 13):
+                v = s.cell_value(i, j)
+                if isinstance(v, float) and v > 0: yield "總指數（季調）", f"{int(y) + 1911}-{j:02d}", round(v, 2)
+
 MORE = {
+ "jobserv": ("求職、求才與求供倍數", "勞動部，經主計總處", "M", s_jobserv),
+ "hours":   ("受僱員工每人每月工時", "主計總處", "M", s_hours),
+ "ulc":     ("勞動生產力與單位產出勞動成本", "主計總處", "M", s_ulc),
+ "leave":   ("減班休息", "勞動部，經主計總處", "M", s_leave),
+ "cpisa":   ("季節調整後 CPI", "主計總處", "M", s_cpisa),
  "mortgage": ("房貸與建築貸款逾放（每月人工讀取）", "金管會", "M", lambda: manual("mortgage")),
  "gdpsa":   ("季節調整後實質 GDP", "主計總處", "Q", s_gdpsa),
  "ipsa":    ("季節調整後製造業生產指數", "經濟部", "M", s_ipsa),

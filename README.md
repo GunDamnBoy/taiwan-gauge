@@ -16,7 +16,7 @@
 | `outlook.py` | 展望風險：未來四季 GDP 與一年後 CPI 的分配，輸出 `data/outlook.json` |
 | `policy.py` | 政策利率：有效利率、利率規則、下次理監事會的機率，輸出 `data/policy.json` |
 | `cpinow.py` | CPI 即時預測，輸出 `data/cpinow.json`，每日估計存 `db/cpinow.csv` |
-| `fetch2.py` | 第二批 14 個來源，由 `fetch.py` 自動載入。需要 xlrd、pdfplumber |
+| `fetch2.py` | 第二批來源，由 `fetch.py` 自動載入。需要 xlrd、pdfplumber |
 | `page.py` | 第二批頁面的共用格式：`line`、`bars`、`table`、`emit`。頁面由 `app.js` 的 `page()` 依區塊清單畫出 |
 | `price.py` | 物價結構：核心趨勢、供需拆解、循環與非循環、動能擴散、上游物價 |
 | `jobs.py` | 職缺與失業、薪資推估、生產力拆解、總要素生產力 |
@@ -40,7 +40,7 @@
 
 - `growth.py` 的 `AI` 是 AI 供應鏈的細業代碼。`BASE` 是固定基準期，改了歷史數字會全部重算。
 - `overview.py` 的 `POLICY` 由人工更新。過了 `until` 日期就不再顯示。
-- `labor.py` 的 `MANUAL`（求供倍數、減班休息）由人工更新，過期自動隱藏，不參與計算。
+- 求供倍數、減班休息、每人工時、單位勞動成本與季調 CPI 由 `fetch2.py` 的 `nstat()` 從主計總處總體統計資料庫自動抓取。求供倍數只用變化，不用水準。
 - `gdp.py` 的 `OFFICIAL`（主計總處預測）由人工更新，過期自動隱藏，只用來對照。
 - `finance.py` 的 `RATE`（央行升降息）與 `FC`（機構預測）由人工更新。央行公開檔的利率常落後好幾個月。
 - `cycle.py` 的 `PK`（國發會高峰與谷底）與 `PROV`（暫定擴張到哪個月）由人工更新。

@@ -93,10 +93,13 @@ def main():
     for a in np.arange(0, .45, .04):
         for b in np.arange(0, .45, .04): t = {m: trim(Q[m], a, b) for m in cen}; G.append((float(np.sqrt(np.mean([(t[m] - cen[m]) ** 2 for m in cen]))), round(float(a), 2), round(float(b), 2)))
     gb = min(G); gs = min(x for x in G if x[1] == x[2]); g8 = next(x for x in G if x[1] == x[2] == .08); vb, v8 = trim(Q[im[-1]], gb[1], gb[2]), trim(Q[im[-1]], .08, .08)
+    SA = load("cpisa")["總指數（季調）"]; an = lambda k: {m: ((SA[m] / SA[pr(m, k)]) ** (12 / k) - 1) * 100 for m in SA if pr(m, k) in SA}; a3, a6 = an(3), an(6); sn = max(a3); sm = [m for m in sorted(a3) if m >= "2005-01" and m in cpi]
+    lg = [m for m in sm if pr(m, -6) in cpi]; ca = np.corrcoef([a3[m] - cpi[m] for m in lg], [cpi[pr(m, -6)] - cpi[m] for m in lg])[0, 1]
     c0 = core[now]; gap = c0 - t0; dem = d0 > s0 and d0 > 1; heat = raw[um] >= 15
     h1 = ("核心通膨高於趨勢，後續偏向回落" if gap > .25 else "核心通膨低於趨勢，後面容易回升" if gap < -.25 else "核心通膨和趨勢一致") + ("，但需求拉動已浮現" if dem else "")
     lead = f"核心 CPI 年增 {c0:.2f}%，去掉各類雜訊後的趨勢是 {t0:.1f}%（誤差約 ±{sd:.1f}）。" + f"{qn(q0)}消費物價上漲 {tot:.1f}%，其中需求貢獻 {d0:.1f} 個百分點，供給 {s0:.1f}。"
     view = [["趨勢", f"我們判斷核心通膨一年後落在 {t0 - .3:.1f}% 到 {t0 + .4:.1f}%，{'低於' if t0 + .05 < c0 else '接近'}現在的 {c0:.2f}%。趨勢一年來從 {T[ms.index(y1)]:.1f}% 變成 {t0:.1f}%，{'沒有明顯加速' if t0 - T[ms.index(y1)] < .3 else '正在加速'}。過去用趨勢預測一年後的核心通膨，誤差是 {e_tr:.2f} 個百分點，直接用當月核心是 {e_core:.2f}。"],
+            ["近期動能", f"官方季調 CPI 近三個月換算年率是 {a3[sn]:.1f}%，近六個月 {a6[sn]:.1f}%，{'低於' if a3[sn] < cpi[sn] - .1 else '高於' if a3[sn] > cpi[sn] + .1 else '接近'}年增率 {cpi[sn]:.2f}%。" + ("最近幾個月沒有加速。" if a3[sn] <= cpi[sn] + .1 else "最近幾個月漲得更快。")],
             ["供需", f"{'這一波以需求拉動為主，和 2022 年不同' if dem else '這一波主要是成本推動' if s0 > d0 else '供需都不強'}。需求貢獻從兩季前的 {dprev:.1f} 變成 {d0:.1f} 個百分點。2022 年第 2 季供給貢獻 {SQ['2022Q2'][1]:.1f}，需求只有 {SQ['2022Q2'][0]:.1f}。" + ("需求型通膨是央行可以處理的，這支持 12 月升息。" if dem else "")],
             ["上游", f"進口物價年增 {imp[um]:.0f}%，原料年增 {raw[um]:.0f}%，但內銷消費品只漲 {inn[um]:.0f}%。" + (f"過去進口物價年增超過 10% 時，六個月後核心通膨有 {up6 * 100:.0f}% 的機會更高，平均{'多' if chb > 0 else '少'} {abs(chb):.1f} 個百分點。這是上修風險的主要來源。" if heat else "上游壓力不大。")],
             ["改變看法的條件", f"趨勢升破 2.3%，或動能擴散升破 50%。目前是 {t0:.1f}% 與 {a0:.0f}%。"]]
@@ -109,13 +112,14 @@ def main():
                     after=f"{len(cy)} 個循環類別中，{keep} 個在 2010 年之後仍然顯著。分類不算穩定，所以只當輔助。循環類別年增 {A[now]:.2f}%，非循環 {B[now]:.2f}%，兩邊接近，代表這波漲價不只來自景氣。"),
               line("動能擴散", "最近三個月漲速比過去一年快的品項占比，扣掉房租，用 368 個查價項目計算。", am, dict(acc=[ac3[m] for m in am]), dict(acc="正在加速的占比"), 73, [["六年", 73], ["全部", len(am)]], ref=50, d=0, step=10, legend_ref="50%",
                     after=f"目前 {a0:.0f}%，長期平均 {abar:.0f}%。和六個月後核心通膨變化的相關係數是 {cr:.2f}。占比 50% 以上時，六個月後核心平均變動 {ch(hot):+.2f} 個百分點，低於 40% 時是 {ch(cold):+.2f}。"),
+              line("季節調整後的近期動能", "主計總處的季調 CPI，換算成年率。年增率看過去一年，這條線看最近三個月與六個月。", sm, dict(yo=[cpi[m] for m in sm], m6=[a6[m] for m in sm]), dict(yo="CPI 年增率", m6="近六個月年率"), 73, [["六年", 73], ["全部", len(sm)]], ref=2, d=1, legend_ref="2% 參考線", after=f"近三個月年率減去年增率，和之後六個月 CPI 年增率變化的相關係數是 {ca:.2f}。三個月的數字容易被菜價與油價影響，所以圖上只畫六個月。"),
               line("上游物價", "進口物價用新台幣計價，內銷消費品是國產加進口。兩者都是企業的進貨或出廠價格。", [m for m in ms if m in imp], dict(imp=[imp[m] for m in ms if m in imp], inn=[inn[m] for m in ms if m in imp]), dict(imp="進口物價", inn="內銷消費品"), 121, [["十年", 121], ["二十年", 241]], ref=0, step=10, d=1,
                     after=f"進口物價年增率和六個月後核心通膨的相關係數是 {ci:.2f}。中經院 11 月的製造業原物料價格指數是 75.0，也顯示企業進貨成本還在上升。"),
               table("截尾比例要不要改", "去頭去尾平均時，兩端各砍多少最能貼近長期走勢。", ["做法", "砍掉最低", "砍掉最高", "離長期走勢", "目前數值"], [["現行", "8%", "8%", f"{g8[0]:.2f}", f"{v8:.2f}%"], ["兩端相同的最佳值", f"{gs[1]*100:.0f}%", f"{gs[2]*100:.0f}%", f"{gs[0]:.2f}", f"{trim(Q[im[-1]], gs[1], gs[2]):.2f}%"], ["兩端不同的最佳值", f"{gb[1]*100:.0f}%", f"{gb[2]*100:.0f}%", f"{gb[0]:.2f}", f"{vb:.2f}%"]], (1, 2, 3, 4),
                     after=f"台灣的漲價分布不需要特別不對稱的砍法，多砍一點比較重要。改用最佳值後，數字從 {v8:.2f}% 變成 {vb:.2f}%，結論{'不變' if abs(v8 - vb) < .25 else '會偏低' if vb < v8 else '會偏高'}。通膨頁沿用 8%，這裡當作對照。"),
               table("各類別對景氣的敏感度", "係數是失業率每低於十年平均 1 個百分點，六個月後該類年增率多幾個百分點。t 值 1.65 以上列為循環。", ["類別", "權數", "係數", "t 值", "2010 後 t 值", "最新年增"], [[nm(k), f"{W[k]:.1f}", f"{ts[k][0]:.2f}", f"{ts[k][1]:.1f}", f"{t2[k][1]:.1f}", f"{Y[k][now]:.1f}%"] for k in tab[:10] + tab[-4:]], (1, 2, 3, 4, 5))]
     note = [f"核心趨勢的參數用全部樣本估計，所以回測誤差略為樂觀。權數固定用最新一期，沒有逐年更換。", "供需拆解每季更新，比月資料慢。分類意外值的門檻是 0.25 個標準差。", "上游物價的例外：進口物價含大量電子零組件與機器設備，漲價不一定反映在民生用品。"]
-    emit("price", now, h1, lead, [["核心趨勢", f"{t0:.1f}%", f"核心 CPI {c0:.2f}%"], ["需求貢獻", f"{d0:.1f}", f"供給 {s0:.1f}，{q0}"], ["正在加速的占比", f"{a0:.0f}%", f"平均 {abar:.0f}%"], ["進口物價", f"{imp[um]:+.0f}%", f"內銷消費品 {inn[um]:+.0f}%"]], view, blocks, note, ["cpi", "cpisp", "items", "pce", "upprice", "lfs"],
+    emit("price", now, h1, lead, [["核心趨勢", f"{t0:.1f}%", f"核心 CPI {c0:.2f}%"], ["需求貢獻", f"{d0:.1f}", f"供給 {s0:.1f}，{q0}"], ["正在加速的占比", f"{a0:.0f}%", f"平均 {abar:.0f}%"], ["進口物價", f"{imp[um]:+.0f}%", f"內銷消費品 {inn[um]:+.0f}%"]], view, blocks, note, ["cpi", "cpisa", "cpisp", "items", "pce", "upprice", "lfs"],
          trend=r(t0), trend_sd=r(sd), core=r(c0), demand=r(d0), supply=r(s0), accel=r(a0, 0), imp=r(imp[um], 1), spark=dict(months=ms[-61:], core=[r(core[m]) for m in ms[-61:]], mct=[r(x) for x in T[-61:]]))
 
 if __name__ == "__main__": main()

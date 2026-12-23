@@ -28,7 +28,7 @@ def main():
     gd = f"{D['ql']} GDP 估計年增 {D['est']:.1f}%，上季是 {D['prev']:.1f}%。"
     gd += f"{K['year']}八成機率落在 {K['yq'][1]:.0f}% 到 {K['yq'][5]:.0f}%。"
     view = [gd + f"非 AI 活動指數 {non:+.2f}，AI 指數 {ai:+.2f}。非 AI 細業只有 {diff:.0f}% 在成長。" if diff < 60 else gd + f"非 AI 活動指數 {non:+.2f}，{diff:.0f}% 的非 AI 細業在成長。",
-            f"失業率 {J['u']:.2f}%" + (f"，{J['since']} 年以來同月最低" if J["since"] and int(J["month"][:4]) - J["since"] >= 5 else "") + f"。失業給付今年累計年增 {J['ytd']:.0f}%，" + ("增加集中在服務業。" if J["cool"] else "行業之間沒有明顯集中。") + f"警訊燈亮 {n_on} 個。",
+            f"失業率 {J['u']:.2f}%" + (f"，{J['since']} 年以來同月最低" if J["since"] and int(J["month"][:4]) - J["since"] >= 5 else "") + f"。失業給付今年累計年增 {J['ytd']:.0f}%，" + ("增加集中在服務業。" if J["cool"] else "行業之間沒有明顯集中。") + f"警訊燈亮 {n_on} 個。" + (f"但求供倍數降到 {J['job']['v']:.2f}，一年前是 {J['job']['p']:.2f}，徵才正在放慢。" if J["job"]["loose"] else ""),
             f"CPI 年增 {s['cpi']:.2f}%，黏性物價只有 {s['sticky']:.2f}%。漲價廣度是 {s['wide']:.0f}%，一年前是 {ago('wide', 12):.0f}%。" if not hot else f"CPI 年增 {s['cpi']:.2f}%，黏性物價 {s['sticky']:.2f}%，漲價廣度 {s['wide']:.0f}%。"]
     view[2] += f"{int(W['month'][5:])} 月的即時預測是 {W['est']:.1f}%，八成區間 {W['est'] - W['band']:.1f}% 到 {W['est'] + W['band']:.1f}%。"
     rate = "就業已經惡化，我們判斷央行不會再升息。" if n_on >= 2 else "所以我們判斷央行沒有急著連續升息的理由。" if not hot and (job < .3 or diff < 60) else "通膨與景氣都支持央行繼續收緊。" if hot and non > .2 else "通膨偏熱但景氣不強，央行的取捨會變難。" if hot else "景氣轉強而通膨溫和，央行有空間觀察。"
