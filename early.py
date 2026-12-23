@@ -53,7 +53,7 @@ def main():
     w = lambda v: "比慣性好" if v > .2 else "比慣性差" if v < -.2 else "和慣性差不多"; bs, ws = last[0], last[-1]; hot = act[full]
     h1 = f"近期景氣數據{w(hot)}" + ("，就業沒有跟上" if hot > .2 and job[max(job)] < .2 else ""); ld = f"活動意外指數{zm(full)}是 {hot:+.2f}，正值代表數據優於慣性。就業是 {job[max(job)]:+.2f}，物價是 {pri[max(pri)]:+.2f}。"
     view = [["數據意外", f"活動數據{w(hot)}。" + (f"但 {int(an[5:])} 月先公布的 {part} 項把指數拉到 {act[an]:+.2f}，動能在減弱。" if an > full and act[an] < hot - .15 else "") + f"最好的是{bs[0]}（{bs[2]:+.1f}），最差的是{ws[0]}（{ws[2]:+.1f}）。物價意外偏高不必過度解讀，過去它和之後的核心通膨幾乎沒有關係。"],
-            ["零售", f"我們估計{zm(rn)}零售業營業額年增 {est:.1f}%，前一個月是 {y[rl]:.1f}%。" + (f"臺北捷運運量年{'增' if mr[rn] >= 0 else '減'} {abs(mr[rn]):.1f}%，民眾外出活動{'沒有明顯升溫' if mr[rn] < 4 else '升溫'}。" if have else "") + ("消費溫和成長，沒有過熱。" if 0 <= est < 8 else "消費在萎縮。" if est < 0 else "消費偏熱。")],
+            ["零售", f"我們估計{zm(rn)}零售業營業額年增 {est:.1f}%，前一個月是 {y[rl]:.1f}%。" + (f"臺北捷運運量年{'增' if mr[rn] >= 0 else '減'} {abs(mr[rn]):.1f}%，民眾外出活動{'沒有明顯升溫' if mr[rn] < 4 else '升溫'}。" if have else "") + (f"最新一個月突然{'降溫' if y[rl] < est else '升溫'}，這個估計靠三個月平均，反應較慢，可能偏{'高' if y[rl] < est else '低'}。" if abs(est - y[rl]) >= 3 else "消費溫和成長，沒有過熱。" if 0 <= est < 8 else "消費在萎縮。" if est < 0 else "消費偏熱。")],
             ["失業率", f"我們估計{zm(un)}失業率是 {ue:.2f}%，前一個月是 {U[ul]:.2f}%。"],
             ["就業有沒有低估", f"勞保與勞退資料推估的受僱員工年增 {fx[lm]:.1f}%，官方調查是 {E[lm]:.1f}%。" + ("兩者在誤差範圍內，所以官方數字沒有明顯低估就業，就業偏弱是真的。" if ok else f"差距 {gap:+.1f} 個百分點，超過正常誤差，官方數字之後可能修正。")],
             ["改變看法的條件", f"活動意外指數轉為負值並連續兩個月，或零售估計跌破 1%。目前是 {act[an]:+.2f} 與 {est:.1f}%。"]]
