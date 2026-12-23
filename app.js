@@ -26,7 +26,7 @@ const legend=(id,ks,cs,ref)=>$(id).replaceChildren(...ks.map((k,j)=>E('span',{},
 
 const NAV=[['總覽',[['index','總覽'],['native','自編指數']]],['景氣',[['growth','活動指數'],['gdp','GDP 預估'],['daily','高頻'],['early','即時估計'],['cycle','循環'],['outlook','展望'],['world','全球']]],['就業',[['labor','就業狀況'],['jobs','緊俏與生產力']]],['物價',[['inflation','通膨'],['price','物價結構']]],['金融',[['finance','金融情勢'],['policy','政策利率'],['rates','利率'],['mix','政策鬆緊'],['credit','信用'],['housing','房市']]],['產業',[['revenue','企業營收'],['food','餐飲']]],['預期',[['mood','預期與情緒']]],['圖冊',[['atlas','圖冊'],['twmd','資料集']]]];
 const hrf=k=>k=='index'?'./':k+'.html';
-const nav=id=>{const g=NAV.find(g=>g[1].some(p=>p[0]==id)),n=$('nav');n.replaceChildren(...NAV.map(x=>E('a',Object.assign({href:hrf(x[1][0][0]),text:x[0]},x==g?{'aria-current':x[1].length>1&&x[1][0][0]!=id?'true':'page'}:{}))));
+const nav=id=>{document.body.append(E('footer',{class:'foot'},E('div',{class:'wrap',text:'僅供內部研究參考，非商業用途。資料版權屬各原始機構，請勿轉載。'})));const g=NAV.find(g=>g[1].some(p=>p[0]==id)),n=$('nav');n.replaceChildren(...NAV.map(x=>E('a',Object.assign({href:hrf(x[1][0][0]),text:x[0]},x==g?{'aria-current':x[1].length>1&&x[1][0][0]!=id?'true':'page'}:{}))));
   if(g&&g[1].length>1){const s=E('div',{class:'nav2','aria-label':g[0]+'分頁',role:'navigation'},...g[1].map(([k,t])=>E('a',Object.assign({href:hrf(k),text:t},k==id?{'aria-current':'page'}:{}))));n.after(s);s.querySelector('[aria-current]')?.scrollIntoView({inline:'center',block:'nearest'})}};
 const kpi=R=>$('kpi').replaceChildren(...R.map(([t,v,s])=>E('div',{},E('small',{text:t}),E('b',{class:'num',text:v}),E('em',{text:s}))));
 const views=(V,T)=>$('view').replaceChildren(...V.map((t,i)=>E('li',{},E('b',{text:T[i]}),t)));
