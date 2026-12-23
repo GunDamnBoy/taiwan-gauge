@@ -71,7 +71,7 @@ def pc(C, M):
 def main():
     ip, i4raw, ex, og, ndc, wg, cl, pm, rt = map(load, ("ip", "ip4", "exports", "ordergoods", "ndc", "wages", "claims", "pmi", "retail"))
     i2, i4, R = code(ip), code(i4raw), code(rt); nm = {k.split()[0]: k.split(" ", 1)[1].replace("製造業", "") for k in list(i4raw) + list(ip)}
-    M = sorted(i2["C"]); now = M[-1]; four = list(i4); non = [c for c in four if c not in AI]; WS = weights(i2["C"], i2, i4, M); W = WS[-1]
+    fin = max(max(v) for v in i4.values()); M = [m for m in sorted(i2["C"]) if m <= fin]; four = list(i4); non = [c for c in four if c not in AI]; WS = weights(i2["C"], i2, i4, M); W = WS[-1]
     N = lambda t: next(v for k, v in ndc.items() if t in k); ch = lambda cs: chain(cs, WS, i4, M); grp = lambda s: [c for c in non if c[:2] in s.split()]
     exA, exN = add(*(ex[k] for k in AIEX)), sub(ex["總計"], *(ex[k] for k in AIEX)); od = load("orders")["外銷訂單金額"]
     pA, pN = ch(AI), ch(non)
@@ -83,6 +83,7 @@ def main():
          "營建": {"建築開工": yoy(N("開工樓地板"))}}
     CN = {k: v for g in G.values() for k, v in g.items()}
     A, _, sA = pc(CA, M); B, Z, sB = pc(CN, M); T, _, _ = pc({**CA, **CN}, M); A3, B3, T3 = ma(A), ma(B), ma(T)
+    now = max(m for m in B3 if m in A3 and m in T3); M = [m for m in M if m <= now]      # 各來源公布時間不同，以三個指數都算得出來的月份為準
     gz = lambda ks, m: float(np.nanmean([[Z[k].get(pr(m, j), np.nan) for j in range(3)] for k in ks]))
     groups = [dict(g=k, now=gz(v, now), prev=gz(v, pr(now)), items=[dict(n=i, z=gz([i], now)) for i in v]) for k, v in G.items()]
     # 產業擴散：三個月平均年增率為正的細業占比（家數，不加權）
