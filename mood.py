@@ -77,7 +77,7 @@ def main():
                (line("財經新聞標題語氣", "三家媒體當天財經標題，正向減負向，占全部則數。", nd, dict(n=[net[d] for d in nd]), dict(n="淨語氣"), 90, ref=0, d=0, step=20, lab="d") if ready else table("財經新聞標題語氣", "三家媒體的財經標題，用固定詞表判斷正向或負向。2026 年 12 月 23 日開始累積，滿 60 天才畫圖與檢驗。", ["日期", "則數", "正向", "負向", "淨語氣"], [[d.replace("-", "/"), f"{N['標題則數'][d]:.0f}", f"{N['正向'][d]:.0f}", f"{N['負向'][d]:.0f}", f"{net[d]:+.0f}%"] for d in nd[:-8:-1]], (1, 2, 3, 4)))]
     note = ["選擇權機率是風險中立機率，含有保險費，不是真正的發生機率。", "央行語氣只數詞，看不懂否定句與語境。詞表寫死在程式裡，任何人重跑都會得到同樣的數字。", "褐皮書與國泰調查由人工整理，過期會自動隱藏。我們沒有保存新聞全文，只存則數。"]
     emit("mood", t0, h1, ld, [["跌一成機率", f"{pd_[t0]:.0f}%", f"漲一成 {pu[t0]:.0f}%"], ["隱含波動度", f"{iv[t0]:.0f}%", f"2010 年以來平均 {a[:, 3].mean():.0f}%"], ["消費者信心", f"{C['總指數'][cm]:.1f}", f"一年前 {C['總指數'][y1]:.1f}"], ["央行語氣", f"{tone[tl]:+.0f}", f"上次 {tone[td[-2]]:+.0f}"]], view, blocks, note, ["txo", "twse", "cci", "ccidist", "cbctext", "policy", "news", "gdpexp", "firms"],
-         tail=r(pd_[t0], 1), tail_up=r(pu[t0], 1), cci=r(C["總指數"][cm], 1), tone=r(tone[tl], 0), spark=dict(months=om[-61:], dn=[r(pd_[ms_o[m]]) for m in om[-61:]], up=[r(pu[ms_o[m]]) for m in om[-61:]]))
+         tail_track=f"過去這個機率超過 10% 的 {len(big)} 個月裡，之後一個月真的跌一成的只有 {sum(x[2] <= -10 for x in big)} 次。", tail=r(pd_[t0], 1), tail_up=r(pu[t0], 1), cci=r(C["總指數"][cm], 1), tone=r(tone[tl], 0), spark=dict(months=om[-61:], dn=[r(pd_[ms_o[m]]) for m in om[-61:]], up=[r(pu[ms_o[m]]) for m in om[-61:]]))
     print("hiked", len(hiked), up(hiked), "soft", len(soft), up(soft) if soft else None, "hawk", len(hawk), up(hawk), "base", allup, bins)
 
 if __name__ == "__main__": main()

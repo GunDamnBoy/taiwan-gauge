@@ -80,7 +80,7 @@ def main():
               table("試過但不採用的", "2026 年 12 月 23 日的檢驗結果。", ["候選指數", "不採用的原因"], [["晶片設備與機械進口", "對兩季與四季後 GDP 沒有穩定幫助"], ["內需熱度（外食、薪資、零售、徵才）", "預測不了核心通膨與利率"], ["服務物價黏性", "加進利率預測後反而變差"], ["科技與非科技訂單的落差", "對景氣沒有預測力"], ["訂單廣度", "樣本太短，還不能判斷"], ["所有候選指數對核心通膨", "沒有一個能穩定改善一年後的預測"]], ())]
     note = ["我們試了二十多種組合才留下這三個，所以歷史準確度會偏樂觀。景氣高峰次數很少，也不適合精細的統計推論。", "過熱門檻與組成的平均方式都沒有調整過，換成七年或十五年的比較期間，過熱指數的準確度差不多。", "歷史資料是修正後的版本，和當時看到的數字可能不同。官方領先指標每月會回頭修正，這一點影響最大。", "這些指數是研究用的參考，不是官方統計。"]
     emit("native", now, h1, ld, [["景氣過熱", sg(H[hm]), f"{zm(hm)}，門檻 {HOT}"], ["央行壓力", sg(press), f"一年前 {sg(C[pr(cm)])}"], ["訂單存貨領先", sg(O[om]), f"半年前 {sg(O[pr(om, 6)])}"], ["房貸年增", f"{hc:.1f}%", f"過去升息前至少 {min(hb):.1f}%"]], view, blocks, note, ["orders", "ordergoods", "ndc", "m2", "jobserv", "tprice", "upprice", "loans", "fed", "policy", "gdpexp"],
-         heat=r(H[hm]), cbp=r(press), lead_=r(O[om]), spark=dict(months=hs[-61:], heat=[r(H[m]) for m in hs[-61:]]))
+         over=dict(since=alarm[0] if alarm else None, by=dl if late else None), hl=r(hc, 1), hl_min=r(min(hb), 1), heat=r(H[hm]), cbp=r(press), lead_=r(O[om]), spark=dict(months=hs[-61:], heat=[r(H[m]) for m in hs[-61:]]))
     print("區段", done, "命中", hit, "AUC", ha, "漏", [(p, pre[p]) for p in pks if p not in hit], "升息前", hk, "領先", gg, "百分位", hp)
 
 if __name__ == "__main__": main()
