@@ -31,6 +31,7 @@ jobs:
           for f in build cpinow growth labor gdp finance cycle outlook policy price jobs credit housing daily rates early native mix revenue food world mood atlas twmd overview; do
             python $f.py | tee -a "$GITHUB_STEP_SUMMARY" || echo "::error::$f.py 失敗，沿用舊資料"
           done
+          python shadow.py | tee -a "$GITHUB_STEP_SUMMARY" || echo "::warning::shadow.py 失敗，今天不記候選模型"
       - name: commit
         run: |
           git config user.name "taiwan-gauge-bot"
