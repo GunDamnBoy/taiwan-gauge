@@ -11,7 +11,12 @@ MOL_URL, UNTIL = "https://www.mol.gov.tw/1607/1632/1633/99227/", "2027-04-10"
 GRP = {"製造業": ["C.製造業"], "批發零售": ["G.批發及零售業"], "金融保險": ["K.金融及保險業"], "其他服務": ["H.運輸及倉儲業", "I.住宿及餐飲業", "J.出版影音及資通訊業", "M.專業、科學及技術服務業", "N.支援服務業", "L.不動產及住宅服務業", "R.藝術、娛樂及休閒服務業", "S.其他服務業", "P.教育業", "Q.醫療保健及社會工作服務業", "O.公共行政及國防；強制性社會安全"], "營建": ["F.營建工程業"]}
 EM = {"製造業": ["製造業"], "批發零售": ["批發及零售業"], "金融保險": ["金融及保險業"], "其他服務": ["運輸及倉儲業", "住宿及餐飲業", "出版影音及資通訊業", "不動產業", "專業科學及技術服務業", "支援服務業", "醫療保健及社會工作服務業", "藝術娛樂及休閒服務業", "其他服務業", "教育業"], "營建": ["營建工程業"]}
 
+# 人工整理的 AI 使用調查，每年更新。過了 until 就不顯示
+AI = dict(until="2027-12-31", rows=[("成年民眾", "52.5%", "43.2%", "近三個月用過生成式 AI，2026 與 2025 年", "https://www.ithome.com.tw/news/181448"), ("成年民眾，每天用", "23.8%", "—", "2026 年", "https://www.ithome.com.tw/news/181448"),
+    ("金融業", "43%", "29%", "已導入 AI 的業者，2026 與前一年", "https://ctee.com.tw/news/20261016700947-430301"), ("本國銀行", "87%", "—", "已導入 AI，2026 年", "https://ctee.com.tw/news/20261016700947-430301"), ("受訪企業", "78%", "—", "已在規劃或試行，2026 年第四季，全球 64%", "https://ec.ltn.com.tw/article/breakingnews/5629697")])
+
 def main():
+    import datetime as dt_; now_ = dt_.datetime.now().strftime("%Y-%m-%d"); _it = load("itrev")["電腦及資訊服務業"]; IT = {q: (_it[q] / _it[qb(q, 4)] - 1) * 100 for q in _it if qb(q, 4) in _it}; iq_ = max(IT)
     V, L, W, E, G, I = load("vacancy"), load("lfs"), load("wages"), load("empind"), load("gdpexp")["實質年增｜GDP"], load("gdpind"); un, ur = L["失業人數"], L["失業率"]; v = {m: x / 1e4 for m, x in V["職缺數｜工業及服務業"].items()}; vr = dict(V["職缺率｜工業及服務業"])
     for m, x in MOL.items(): v[m], vr[m] = x[0], x[1]
     R = {m: v[m] * 10 / un[m] for m in v}; vm = sorted(R); now = vm[-1]; nw = yoy(W["經常性薪資｜工業及服務業"]); wm = max(nw)
@@ -61,8 +66,9 @@ def main():
               table("哪些行業的勞動成本在上升", f"{zm(pn)}，三個月平均的年增率。", ["行業", "每小時產出", "單位勞動成本"], [[n, f"{a:+.1f}%", f"{c:+.1f}%"] for n, a, c in sb], (1, 2), after="單位勞動成本上升，代表薪資漲得比產出快，毛利會受壓，或轉嫁到售價。"),
               bars("各行業對 GDP 成長的貢獻", f"{qn(Q)}，單位是百分點。", [[n, c, f"受僱員工貢獻 {e:+.2f} 個百分點"] for n, c, e in rows], unit="", d=1, div=True, after="受僱員工貢獻＝該行業一年增加的人數，占全體受僱員工的比率。產出貢獻大、人數貢獻小，代表成長靠生產力。"),
               table("進入與退出", "進入率與退出率是當月新進、離職人次占受僱員工的比率。", ["時間", "職缺數", "職缺率", "進入率", "退出率", "招募月數"], [[m.replace("-", "/"), f"{x[0]:.1f} 萬", f"{x[1]:.1f}%", f"{x[2]:.2f}%", f"{x[3]:.2f}%", f"{x[4]:.1f}"] for m, x in MOL.items()], (1, 2, 3, 4, 5), after="來源是勞動部職位空缺概況調查。")]
+    if now_ < AI["until"]: blocks.append(table("台灣有多少人在用 AI", "人工整理的調查，各家問法不同，不能直接互比。做法參考聖路易聯準銀行。", ["對象", "最新", "前次", "說明"], [[[n, u], a, b, d] for n, a, b, d, u in AI["rows"]], (1, 2), after=f"電腦及資訊服務業的營業額，{qn(iq_)}年增 {IT[iq_]:.0f}%，一年前是 {IT[qb(iq_, 4)]:.0f}%。民眾與企業的使用率都在上升，但上表的生產力成長主要來自製造 AI 產品，還看不出是使用 AI 帶來的。"))
     note = ["職缺調查落後約三個月，且 2025 年換了主辦機關，跨年度比較要保守。", "生產力與薪資那張圖用就業人數計算。成長拆解改用主計總處的實際工時，2026 年 12 月以前是假設正常工時固定每月 160 小時。自營作業者的工時沒有資料，假設和受僱員工相同。", "勞動部的數字由人工填寫，下一次更新在 2027 年 3 月底前後。"]
-    emit("jobs", now, h1, ld, [["職缺÷失業", f"{R[now]:.2f}", f"一年前 {R[pr(now)]:.2f}"], ["職缺率", f"{vr[now]:.1f}%", f"失業率 {ur[now]:.1f}%"], ["薪資預估", f"{imp:.1f}%", f"最近半年 {cur:.1f}%"], ["生產力年增", f"{pg[Q]:.1f}%", f"就業 {eg[Q]:+.1f}%，{Q}"]], view, blocks, note, ["vacancy", "lfs", "wages", "empind", "gdpexp", "gdpind", "hours", "ulc", "jobserv"],
+    emit("jobs", now, h1, ld, [["職缺÷失業", f"{R[now]:.2f}", f"一年前 {R[pr(now)]:.2f}"], ["職缺率", f"{vr[now]:.1f}%", f"失業率 {ur[now]:.1f}%"], ["薪資預估", f"{imp:.1f}%", f"最近半年 {cur:.1f}%"], ["生產力年增", f"{pg[Q]:.1f}%", f"就業 {eg[Q]:+.1f}%，{Q}"]], view, blocks, note, ["vacancy", "lfs", "wages", "empind", "gdpexp", "gdpind", "hours", "ulc", "jobserv", "itrev"],
          vu=r(R[now]), wage_next=r(imp, 1), prod=r(pg[Q], 1), src_url=MOL_URL, spark=dict(months=vm[-24:], vu=[r(R[m]) for m in vm[-24:]]))
 
 if __name__ == "__main__": main()

@@ -246,12 +246,56 @@ def nstat(funid, base=NS, cod=None):
     R = [r for r in csv.reader(io.StringIO(get(f"{base}sys=220&funid={funid}&outmode=12&outkind=1&ymf={c['minym']}&ymt={c['maxym']}&fldspc={al(n)}&codspc0={cod or al(a)}&codspc1={al(b)}&cycle={ {41: 1, 42: 2}.get(c['cycleDef'], c['cycleDef']) }&compmode=0").decode("utf-8-sig"))) if r]
     H = [re.sub(r"\s", "", h) for h in R[0]]; ok = 0
     for r in R[1:]:
-        m = re.match(r"(\d+)年\s*(\d+)月", r[0])
-        if not m: continue
+        m, k = re.match(r"(\d+)年\s*(\d+)月", r[0]), re.match(r"(\d+)年\s*第?\s*(\d)\s*季", r[0])
+        if not m and not k: continue
         for h, v in zip(H[1:], r[1:]):
             v = num(v.strip())
-            if v is not None: ok += 1; yield h, f"{int(m[1]) + 1911}-{int(m[2]):02d}", v
+            if v is not None: ok += 1; yield h, f"{int(m[1]) + 1911}-{int(m[2]):02d}" if m else f"{int(k[1]) + 1911}Q{k[2]}", v
     if ok < 100: raise RuntimeError(f"{funid} 只有 {ok} 筆")
+
+def s_laborins():
+    """勞退提繳人數與勞保人數（勞動部）。行政登記資料，涵蓋幾乎全部受僱勞工。"""
+    for h, p, v in nstat("A041204010"):
+        if h.startswith("提繳人數(人)") and "_" not in h: yield "勞退提繳人數", p, v
+    for h, p, v in nstat("A041402010"):
+        if h.startswith("人數(人)/"): yield "勞保人數｜" + h.split("/")[1], p, v
+
+def s_itrev():
+    for h, p, v in nstat("A050107030"): yield h, p, v
+
+def s_einv():
+    """每日電子發票開立張數（財政部），加總成月。不滿整月的月份不收。"""
+    import calendar; o = {}
+    for r in rows_csv(get(catalog()["9592"][0]))[1:]:
+        m = re.match(r"(\d{4})/(\d+)/(\d+)", r[0]) if len(r) > 1 else None
+        if m and num(r[1]): o.setdefault(f"{m[1]}-{int(m[2]):02d}", {})[int(m[3])] = num(r[1])
+    for p, d in o.items():
+        if len(d) == calendar.monthrange(int(p[:4]), int(p[5:]))[1]: yield "電子發票張數", p, sum(d.values())
+
+def s_corpbond():
+    """新台幣固定利率普通公司債：每檔的票面利率（櫃買中心，政府資料開放平臺授權）。依信評與有無銀行擔保分組，取發行金額加權中位數。次順位債不算。"""
+    B = {}
+    for r in csv.DictReader(io.StringIO(get(catalog()["11405"][0]).decode("utf-8-sig", "replace"))):
+        r = {k.strip(): (v or "").strip() for k, v in r.items() if k}
+        c, a, y = num(r["票面利率"]), num(r["發行總額"]), num(r["發行期限年"]); p = f"{r['發行日期'][:4]}-{r['發行日期'][4:6]}"
+        if not c or not a or c > 8 or r["有無擔保"] == "5" or "期貨" in r["機構名稱"] or p > dt.datetime.now(TZ).strftime("%Y-%m"): continue
+        g = r["債券評等等級"] or r["發行公司評等等級"]; g = "擔保" if r["擔保機構評等等級"] and not g else "AAA" if "AAA" in g else "AA" if "AA" in g else "A以下" if re.search("A|B", g) else "無評等"
+        B.setdefault((g, int(y)), {}).setdefault(p, []).append((c, a)); B.setdefault(("合計", 0), {}).setdefault(p, []).append((c, a))
+    for (g, y), D in B.items():
+        for p, L in D.items():
+            w = sum(a for _, a in L); L.sort(); k = 0
+            if y == 0: yield "發行金額（億元）", p, round(w / 1e8, 2)
+            elif y in (3, 5, 7, 10):
+                for c, a in L:
+                    k += a
+                    if k >= w / 2: yield f"{y}年｜{g}", p, c; break
+
+def s_bondiss():
+    R = rows_csv(get(next(u for u in catalog()["10836"] if "M01" in u))); h = R[0]
+    for n in ("公司債-發行額-原始值", "公司債-償還額-原始值", "公司債-餘額-原始值", "金融債券-發行額-原始值", "金融債券-餘額-原始值"):
+        i = h.index(n)
+        for r in R[1:]:
+            if len(r) > i: yield n[:-4], period(r[0]), num(r[i])
 
 def s_cardbk():
     """信用卡業務（銀行局統計資料庫）：全體發卡機構合計。金額單位百萬元。"""
@@ -317,6 +361,11 @@ def s_cpisa():
                 if isinstance(v, float) and v > 0: yield "總指數（季調）", f"{int(y) + 1911}-{j:02d}", round(v, 2)
 
 MORE = {
+ "laborins": ("勞退與勞保人數", "勞動部，經主計總處", "M", s_laborins),
+ "itrev":   ("電腦及資訊服務業營業額", "數位發展部，經主計總處", "Q", s_itrev),
+ "einv":    ("電子發票張數", "財政部", "M", s_einv),
+ "corpbond": ("新發行公司債利率（依信評）", "櫃買中心", "M", s_corpbond),
+ "bondiss": ("公司債與金融債發行", "央行", "M", s_bondiss),
  "jcicq":   ("新增房貸季統計與年收入", "聯徵中心", "Q", s_jcicq),
  "debtx":   ("同時有房貸與信貸、車貸的人數", "聯徵中心", "M", s_debtx),
  "cardbk":  ("信用卡業務（逾期、轉銷、循環餘額）", "金管會銀行局", "M", s_cardbk),
