@@ -80,4 +80,4 @@
 
 ## 後台記錄
 
-`shadow.py` 每天把候選模型和線上版的估計並排存進 `db/shadow.csv`，網站不顯示。目前只有 CPI 一項（`shadow/cpi_v2.py`，2026-12-23 的自動實驗產出）。至少累積一年再用 `python3 shadow.py score` 比較，決定要不要換。
+`shadow.py` 每天把候選模型和線上版的估計並排存進 `db/shadow.csv`，網站不顯示。目前有 CPI（`shadow/cpi_v2.py`）與本季 GDP（`shadow/gdp_v2.py`），都是 2026-12-23 的自動實驗產出。至少累積一年再用 `python3 shadow.py score` 比較，決定要不要換。
