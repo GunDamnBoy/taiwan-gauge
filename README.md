@@ -19,13 +19,14 @@
 | `fetch2.py` | 第二批 14 個來源，由 `fetch.py` 自動載入。需要 xlrd、pdfplumber |
 | `page.py` | 第二批頁面的共用格式：`line`、`bars`、`table`、`emit`。頁面由 `app.js` 的 `page()` 依區塊清單畫出 |
 | `price.py` | 物價結構：核心趨勢、供需拆解、循環與非循環、動能擴散、上游物價 |
-| `jobs.py` | 職缺與失業、薪資推估、生產力拆解 |
-| `credit.py` | 放款、信用脈衝、房貸、循環信用、調整後金融情勢 |
+| `jobs.py` | 職缺與失業、薪資推估、生產力拆解、總要素生產力 |
+| `credit.py` | 放款、中小企業放款、製造業投資、信用脈衝、房貸與逾放、信用卡、調整後金融情勢 |
 | `housing.py` | 全國與六都房價、兩季預測、房貸負擔率、GSADF 泡沫檢定、臺北市負擔拆解。臨界值快取在 `db/gsadf.json` |
 | `daily.py` | 混頻景氣指數、因子版 GDP、每週資料檢查 |
 | `world.py` | 全球供應鏈壓力、全球實質活動、中國景氣、PMI 分項 |
 | `mood.py`、`txo.py`、`tone.py` | 消費者信心、選擇權隱含機率、央行與新聞語氣、台灣褐皮書 |
-| `atlas.py` | 三十多個常用指標的圖冊 |
+| `atlas.py` | 常用指標的圖冊 |
+| `twmd.py` | 台灣總體資料集 TW-MD／TW-QD：統一代號、轉換碼與季節調整，輸出 `data/twmd*.csv`、`data/twqd.csv` |
 | `overview.py` | 總覽：合成各主題結論，輸出 `data/index.json`（首頁與 daily-desk 卡片共用） |
 | `index.html`、`growth.html`、`gdp.html`、`labor.html`、`finance.html`、`inflation.html`、`cycle.html`、`outlook.html`、`policy.html` | 第一批九個頁面，第二批的頁面只是外殼。共用 `app.css`、`app.js` |
 
@@ -50,6 +51,7 @@
 - 加新主題：寫一支輸出 `data/<主題>.json` 的程式、一個頁面，再改 `app.js` 的 `NAV` 與 `overview.py` 的 `topics`。
 
 - 第二批的人工欄位：`jobs.py` 的 `MOL`（勞動部職缺，每季）、`world.py` 的 `SUB`（PMI 分項，每月）、`mood.py` 的 `CATHAY` 與 `BOOK`（國泰調查、褐皮書）。後三個過期會自動隱藏。
+- `twmd.py` 的 `CNY` 是春節日期，已填到 2035 年。要加序列就改 `G`。
 - `price.py` 的 `W` 是 40 個中類的權數，主計總處換基期時要重算。
 - `tone.py` 的詞表改了，要刪掉 `db/cbctext.csv` 重抓，否則新舊口徑混在一起。新聞語氣沒有歷史可以重抓，詞表不要改。
 - 內政部與金管會的網站不開放程式存取，所以由人用瀏覽器讀取，存在 `manual/`：`houseidx.csv`（全國與六都房價指數，每季）、`burden.csv`（房貸負擔率，每季）、`cardfsc.csv`（卡債逾期比率，每月）、`mortgage.csv`（房貸與建築貸款逾放，每月，官方會回頭修正，要整份重讀）。更新後跑 `python fetch.py housetw cardfsc mortgage`。逾期未更新時，頁面會自己提示。

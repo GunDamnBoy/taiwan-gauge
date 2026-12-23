@@ -2,7 +2,7 @@
 import json
 import numpy as np
 from growth import load, pr, yoy
-from page import bars, due, emit, line, r, table, zm
+from page import bars, due, emit, qb, qn, line, r, table, zm
 
 def gdp4():
     """每個月對應的最近四季名目 GDP 合計（百萬元）。季資料公布前沿用上一季。"""
@@ -19,6 +19,9 @@ def main():
     Y = {k: yoy(L[k]) for k in L}; own = {"房貸": "消費者貸款-購置住宅貸款-年增率", "建築貸款": "建築貸款-年增率", "其他個人消費貸款": "消費者貸款-其他個人消費性貸款-年增率", "汽車貸款": "消費者貸款-汽車貸款-年增率", "信用卡循環餘額": "消費者貸款-信用卡循環信用餘額-年增率"}; O = {k: H[v] for k, v in own.items()}
     fl = {m: (T[m] - T[pr(m)]) / gd(m) * 100 for m in T if pr(m) in T and gd(m)}; im = {m: fl[m] - fl[pr(m)] for m in fl if pr(m) in fl}; pi = pctl(im, im[now])
     G = json.load(open("data/growth.json", encoding="utf-8")); non = dict(zip(G["months"], G["series"]["non"])); lp = lead(Y["民營企業"], non); li = lead(im, non); F = json.load(open("data/finance.json", encoding="utf-8")); I = json.load(open("data/inflation.json", encoding="utf-8"))
+    # 中小企業放款與製造業投資
+    SM = load("npl")["中小企業放款"]; sy_ = yoy(SM); sm = max(SM); shr = {m: SM[m] * 1000 / L["民營企業"][m] * 100 for m in SM if m in L["民營企業"]}; CX = load("capex")["固定資產增購額"]; cq = sorted(CX); c4 = {q: sum(CX[qb(q, j)] for j in range(4)) / 1e4 for q in cq if qb(q, 3) in CX}; cy4 = {q: (c4[q] / c4[qb(q, 4)] - 1) * 100 for q in c4 if qb(q, 4) in c4}; cq = max(c4); eq = {f"{m[:4]}Q{int(m[5:]) // 3}": v for m, v in Y["民營企業"].items() if int(m[5:]) % 3 == 0}
+    cl = {h: float(np.corrcoef([cy4[q] for q in cy4 if qb(q, -h) in eq], [eq[qb(q, -h)] for q in cy4 if qb(q, -h) in eq])[0, 1]) for h in range(-4, 5)}; hot = cy4[cq] > 10
     # 房貸
     mb, mc, mr = J["房貸餘額"], J["房貸人數"], J["房貸平均利率"]; jm = max(mb); avg = {m: mb[m] * 1e4 / mc[m] for m in mb}; ages = [("20–29 歲", "20-30"), ("30–39 歲", "30-40"), ("40–49 歲", "40-50"), ("50–59 歲", "50-60"), ("60 歲以上", "60以上")]
     nw = W["經常性薪資｜工業及服務業"]; p0 = pay(avg[jm] * 1e4, mr[jm]); wm = min(jm, max(nw)); w12 = np.mean([nw[pr(wm, j)] for j in range(12)]); b10 = pr(jm, 120); w10 = np.mean([nw[pr(b10, j)] for j in range(12)]); p10 = pay(avg[b10] * 1e4, mr[b10])
@@ -37,8 +40,8 @@ def main():
     past = [m for m in Y["放款合計"] if m >= "1998" and Y["放款合計"][m] >= 9]; before = [m for m in past if m < "2026"]; span = (before[0], before[-1]) if before else None
     h1 = ("企業借錢的速度是多年來最快" if pctl(Y["民營企業"], ent) >= 95 else "企業放款偏快" if ent > 8 else "放款成長溫和") + "，" + ("家庭還款還沒出問題" if card_ok else "信用卡壓力升高")
     ld = f"{zm(now)}全體銀行放款年增 {Y['放款合計'][now]:.1f}%，民營企業年增 {ent:.1f}%，房貸年增 {O['房貸'][now]:.1f}%。信用卡使用循環信用的人占 {R[cm]:.1f}%，一年前是 {R[pr(cm, 12)]:.1f}%。卡債逾期三個月以上的比率是 {DQ[dm]:.2f}%，一年前是 {DQ[pr(dm)]:.2f}%。"
-    view = [["放款", f"這是企業主導的信用擴張。一年前民營企業放款年增 {Y['民營企業'][y1]:.1f}%，現在是 {ent:.1f}%，房貸只從 {O['房貸'][y1]:.1f}% 變成 {O['房貸'][now]:.1f}%，建築貸款還在{'減少' if O['建築貸款'][now] < 0 else '增加'}。" + (f"信用脈衝是 GDP 的 {im[now]:+.1f}%，在 1998 年以來排第 {pi:.0f} 百分位。" )],
-            ["對景氣的意義", f"放款是落後指標，不能拿來預測景氣。民營企業放款和六個月前的非 AI 景氣相關 {lp[-6]:.2f}，和六個月後只有 {lp[6]:.2f}。" + ("所以現在的放款是在追認過去半年的擴張。我們判斷放款年增率半年內還會在 9% 以上，之後隨接單放慢。" if boom else "放款會跟著過去半年的景氣走。")],
+    view = [["放款", f"這是企業主導的信用擴張。一年前民營企業放款年增 {Y['民營企業'][y1]:.1f}%，現在是 {ent:.1f}%，房貸只從 {O['房貸'][y1]:.1f}% 變成 {O['房貸'][now]:.1f}%，建築貸款還在{'減少' if O['建築貸款'][now] < 0 else '增加'}。" + (f"信用脈衝是 GDP 的 {im[now]:+.1f}%，在 1998 年以來排第 {pi:.0f} 百分位。") + (f"錢主要流向大企業：本國銀行對中小企業的放款只年增 {sy_[sm]:.1f}%。" if ent > sy_[sm] + 3 else "")],
+            ["對景氣的意義", f"放款是落後指標，不能拿來預測景氣。民營企業放款和六個月前的非 AI 景氣相關 {lp[-6]:.2f}，和六個月後只有 {lp[6]:.2f}。" + ("所以現在的放款是在追認過去半年的擴張。我們判斷放款年增率半年內還會在 9% 以上，之後隨接單放慢。" + (f"支撐來自投資：製造業近四季增購固定資產 {c4[cq]:.1f} 兆元，年增 {cy4[cq]:.0f}%，而投資領先企業放款約一到兩季。" if hot else "") if boom else "放款會跟著過去半年的景氣走。")],
             ["家庭", f"每位房貸戶平均欠 {avg[jm]:.0f} 萬元，十年前是 {avg[b10]:.0f} 萬元。用 30 年攤還估算，月付額約占平均經常性薪資的 {p0 / w12 * 100:.0f}%，十年前約 {p10 / w10 * 100:.0f}%。" + ("循環信用戶數占比仍在下降，沒有還款壓力升高的跡象。" if R[cm] < R[pr(cm, 12)] else "循環信用戶數占比比一年前高，要注意。")],
             ["信用卡", f"逾期比率比一年前{dqs}，每月轉銷呆帳 {WO[dm]:.1f} 億元，一年前是 {WO[pr(dm)]:.1f} 億元。循環信用餘額 {RV[vm] / 100:,.0f} 億元，年增 {ry[vm]:.1f}%，只有 {vp[:4]} 年卡債風暴高點的 {RV[vm] / RV[vp] * 100:.0f}%。" + (f"最近三個月簽帳金額年增 {sp3:.0f}%，遠快於循環餘額，多刷的錢大多有繳清或改成分期。" if sp3 > ry[vm] + 5 else "") + ("我們判斷半年內不會出現卡債問題。" if card_ok else "這是家庭還款壓力升高的訊號。")],
             ["不動產貸款", f"房貸逾放比 {hr[mm]:.3f}%，和一年前比{hs}，仍高於 {zm(lo)}的低點 {hr[lo]:.3f}%。逾放金額 {MG['房貸逾放'][mm] / 100:.0f} 億元。建築貸款逾放比 {cr[mm]:.3f}%，一年前是 {cr[my]:.3f}%；餘額年{'減' if gb < 0 else '增'} {abs(gb):.1f}%，逾放金額卻年{'減' if gn < 0 else '增'} {abs(gn):.0f}%。" .replace("卻", "卻" if gn > 5 else "") + (("變差的是建築貸款，不是房貸。" + ("央行說明，9 月的跳升來自 4 件個案，其中只有 1 件是建商，所以還不是建商全面出問題。" if mm < "2027-02" else "")) if cr[mm] > cr[my] + .01 and hs != "上升" else "") + (f"個人這一邊，要看的是信貸：年底逾放比從 {ye[-4][:4]} 年的 {oth[ye[-4]]:.2f}% 連升到 {ye[-1][:4]} 年的 {oth[ye[-1]]:.2f}%。" if all(oth[a] < oth[b] for a, b in zip(ye[-4:], ye[-3:])) else "")],
@@ -46,6 +49,8 @@ def main():
     ks = [m for m in sorted(T) if pr(m) in T]; js = sorted(mb); rs = sorted(r12); fm = M
     blocks = [line("銀行放款年增率", "全體銀行放款，分民營企業與個人。", ks, dict(tot=[Y["放款合計"][m] for m in ks], ind=[Y["個人"][m] for m in ks], ent=[Y["民營企業"][m] for m in ks]), dict(tot="合計", ind="個人", ent="民營企業"), 121, [["十年", 121], ["全部", len(ks)]], ref=0, d=1, step=5, cols=["s0", "s2", "s1"], after=f"公營事業年增 {Y['公營事業'][now]:.0f}%，但只占放款 {L['公營事業'][now] / T[now] * 100:.0f}%。"),
               line("信用脈衝", "一年新增放款占 GDP 的比率，再減去前一年的比率。正值代表借錢的速度在加快。", sorted(im), dict(imp=[im[m] for m in sorted(im)]), dict(imp="信用脈衝"), 121, [["十年", 121], ["全部", len(im)]], ref=0, d=1, step=5, unit="% GDP", after=f"和非 AI 景氣同月的相關是 {li[0]:.2f}，和六個月前的景氣是 {li[-6]:.2f}，和六個月後是 {li[6]:.2f}。它反映景氣，沒有領先。"),
+              line("大企業與中小企業", "放款年增率。民營企業是全體銀行，中小企業是本國銀行。", sorted(sy_), dict(ent=[Y["民營企業"].get(m) for m in sorted(sy_)], sme=[sy_[m] for m in sorted(sy_)]), dict(ent="民營企業", sme="中小企業"), len(sy_), ref=0, d=1, step=5, cols=["s0", "s1"], after=f"中小企業放款相當於民營企業放款的 {shr[sm]:.0f}%，一年前是 {shr[pr(sm)]:.0f}%。兩者的銀行範圍略有不同，比率只看方向。"),
+              line("製造業固定資產增購", "經濟部調查，近四季合計，單位是兆元。財務長調查問的是投資計畫，這裡用實際投資代替。", sorted(c4), dict(cx=[c4[q] for q in sorted(c4)]), dict(cx="固定資產增購"), len(c4), d=1, zero=True, step=1, unit=" 兆元", after=f"{qn(cq)}近四季年增 {cy4[cq]:.0f}%。它的年增率和同季企業放款的相關是 {cl[0]:.2f}，和一季後是 {cl[1]:.2f}，和兩季後是 {cl[2]:.2f}，所以有領先性，但樣本只有兩三個投資循環。"),
               bars("各類貸款年增率", f"{zm(now)}。", [[k, v[now], f"一年前 {v[y1]:.1f}%"] for k, v in O.items()], div=True),
               line("房貸與建築貸款逾放比", "本國銀行逾期三個月以上的放款占餘額的比率。", sorted(hr), dict(nall=[AL.get(m) for m in sorted(hr)], con=[cr[m] for m in sorted(hr)], hou=[hr[m] for m in sorted(hr)]), dict(nall="全體放款", con="建築貸款", hou="房貸"), len(hr), d=3, step=.05, r=54, zero=True, cols=["s0", "s2", "s1"], after="建築貸款的筆數少、金額大，一兩件個案就會讓比率跳動。央行說明，2024 年 10 月、2025 年 1 月與 2026 年 9 月的跳升都來自個案。"),
               table("各類個人貸款的年底逾放比", "聯徵中心，用餘額加權。", ["類別", *[y[:4] for y in ye[-4:]]], [[k, *[f"{v[y]:.3f}%" for y in ye[-4:]]] for k, v in AN.items()], (1, 2, 3, 4), after="統計範圍和上圖不同，水準不能直接比，只看方向。車貸只含銀行，租賃公司的車貸不在內。"),
@@ -57,7 +62,7 @@ def main():
               table("各年齡的循環信用戶數占比", "年輕族群通常最先出現壓力。", ["年齡", zm(cm), "一年前", "三年前"], [[k, f"{v[cm]:.1f}%", f"{v[pr(cm)]:.1f}%", f"{v[pr(cm, 36)]:.1f}%"] for k, v in A.items()], (1, 2, 3)),
               line("調整後金融情勢", "金融頁的情勢指數扣掉景氣與核心通膨能解釋的部分。正值代表比景氣該有的狀況更緊。做法參考芝加哥聯準銀行的 ANFCI。", fm, dict(raw=[fci[m] for m in fm], adj=[res[m] for m in fm]), dict(raw="原始", adj="調整後"), 121, [["十年", 121], ["全部", len(fm)]], ref=0, unit="", after=f"景氣與通膨只能解釋原始指數變動的 {r2 * 100:.0f}%。" + f"{zm(am)}調整後是 {res[am]:+.2f}，原始是 {fci[am]:+.2f}，{'比景氣該有的狀況緊' if res[am] > .15 else '比景氣該有的狀況鬆' if res[am] < -.15 else '和景氣該有的狀況差不多'}。和六個月後非 AI 景氣的相關：調整後 {lr[6]:.2f}，原始 {la[6]:.2f}。" + ("調整沒有提高預測力，所以主頁仍用原始指數。" if abs(lr[6]) <= abs(la[6]) + .03 else ""))]
     note = [f"房貸與建築貸款逾放來自金管會銀行局，由人每月讀一次，目前到 {zm(mm)}。一家銀行從 2016 年起申報錯誤，官方只修正 2021 年以後的數字，所以圖從 2021 年開始。" + due(mm, 65), f"卡債逾期比率來自金管會每月新聞稿。該網站不開放程式存取，由人每月讀一次，目前到 {zm(dm)}。" + due(dm, 80), "聯徵中心資料落後約四到五個月。", "房貸月付額用平均餘額、平均利率、30 年本息均攤估算，沒有考慮寬限期與家庭其他收入，只適合看趨勢。", "循環信用金額占應收帳款的比率在繳稅季會突然下降，所以沒有採用。"]
-    emit("credit", now, h1, ld, [["放款年增", f"{Y['放款合計'][now]:.1f}%", f"一年前 {Y['放款合計'][y1]:.1f}%"], ["企業放款年增", f"{ent:.1f}%", f"一年前 {Y['民營企業'][y1]:.1f}%"], ["房貸年增", f"{O['房貸'][now]:.1f}%", f"逾放比 {hr[mm]:.2f}%"], ["卡債逾期比率", f"{DQ[dm]:.2f}%", f"一年前 {DQ[pr(dm)]:.2f}%"]], view, blocks, note, ["lend", "loans", "jcic", "bounce", "wages", "gdp", "cbccard", "cardfsc", "mortgage", "npl"],
+    emit("credit", now, h1, ld, [["放款年增", f"{Y['放款合計'][now]:.1f}%", f"一年前 {Y['放款合計'][y1]:.1f}%"], ["企業放款年增", f"{ent:.1f}%", f"一年前 {Y['民營企業'][y1]:.1f}%"], ["房貸年增", f"{O['房貸'][now]:.1f}%", f"逾放比 {hr[mm]:.2f}%"], ["卡債逾期比率", f"{DQ[dm]:.2f}%", f"一年前 {DQ[pr(dm)]:.2f}%"]], view, blocks, note, ["lend", "loans", "jcic", "bounce", "wages", "gdp", "cbccard", "cardfsc", "mortgage", "npl", "capex"],
          loan=r(Y["放款合計"][now], 1), ent=r(ent, 1), house=r(O["房貸"][now], 1), impulse=r(im[now], 1), rev=r(R[cm], 1), adj=r(res[am]), spark=dict(months=ks[-61:], tot=[r(Y["放款合計"][m]) for m in ks[-61:]], ent=[r(Y["民營企業"][m]) for m in ks[-61:]]))
     print("分位", pctl(Y["民營企業"], ent), pctl(Y["放款合計"], Y["放款合計"][now]), "過去≥9%", span, "br", b3, bb, b)
 

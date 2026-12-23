@@ -45,12 +45,15 @@
 
 <section class="band" id="fcs"><div class="wrap"><h2 id="fch"></h2><p class="sub" id="fcp"></p><div class="tw"><table><thead><tr><th>機構</th><th class="n" id="y0"></th><th class="n" id="y1"></th><th class="n hs">前次</th><th class="n" id="y2"></th><th class="n">發布</th></tr></thead><tbody id="fc"></tbody></table></div><div class="note" id="fcn" style="margin-top:14px"></div></div></section>
 
+<div id="ex"></div>
+
 <section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
 
 <script src="app.js"></script>
 <script>
 nav('finance');
 load('data/finance.json',D=>{
+  if(D.ex){const B=D.ex.slice(0,2).map((b,i)=>block(b,'x'+i));$('ex').append(E('section',{class:'band'},E('div',{class:'wrap'},E('div',{class:'duo'},B[0][0],B[1][0]),E('p',{class:'note',style:'margin-top:14px',text:D.ex[2]}))));B.forEach(b=>b[1]&&b[1]())}
   const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`,mm=m=>m.length>7?md(m):`${+m.slice(5)} 月`,c=v=>v.toLocaleString('en-US');
   $('mo').textContent=D.date.replaceAll('-','/');$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每日更新';$('pill').className='chip ok';
   kpi([['金融壓力指數',f(D.stress,0),`${D.level}，比 ${f(D.rank,0)}% 的日子高`],['金融情勢指數',sg(D.fci),`兩個月前 ${sg(D.fci2)}，正值偏緊`],['加權指數離高點',sg(D.dd,1)+'%',`收盤 ${c(D.index)}`],['央行重貼現率',f(D.rate,3)+'%',`一年前 ${f(D.price[0].p,3)}%`]]);

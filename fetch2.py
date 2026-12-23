@@ -169,11 +169,36 @@ def s_cbccard():
     """央行：信用卡業務統計，單位百萬元。"""
     yield from wide(get(CBC + "EG02M01.csv"), {"簽帳金額-合計-原始值": "簽帳金額", "循環信用餘額-原始值": "循環信用餘額", "預借現金金額-合計-原始值": "預借現金金額"})
 
+def s_callx():
+    """央行：隔夜拆款的高低區間、一週與兩週期利率、每日成交金額（百萬元）。"""
+    yield from wide(get(CBC + "EG37D01.csv"), {"隔夜-最高": "隔夜最高", "隔夜-最低": "隔夜最低", "1週-加權平均": "一週", "2週-加權平均": "兩週"}, since="2005-01-01")
+    yield from wide(get(CBC + "EG11D01.csv"), {"拆進合計=拆出合計-原始值": "成交金額"}, since="2005-01-01")
+def s_capex():
+    """經濟部：製造業投資及營運概況，換成億元。"""
+    for r in rows_csv(get(catalog()["6844"][0]))[1:]: yield r[1], f"{int(r[2]) + 1911}{r[3]}", round(num(r[4]) / 1e5, 2)
+def s_firms():
+    """經濟部商業發展署：每月公司與商業（行號）的新設、解散家數，按行業。"""
+    for i, n in (("29260", "公司新設"), ("29266", "公司解散"), ("29275", "公司現有"), ("29254", "商業新設"), ("29268", "商業歇業")):
+        R = rows_csv(get(catalog()[i][0])); h = [x.replace("家數", "").strip() for x in R[0]]
+        for r in R[1:]:
+            p = period(r[0], True)
+            for c, v in list(zip(h, r))[1:]:
+                if p and num(v) is not None: yield f"{n}｜{c}", p, num(v)
+def s_gdpsa():
+    """主計總處：官方季節調整後的實質 GDP 各支出項目（百萬元，連鎖值）。"""
+    N = {"_1.國內生產毛額": "GDP", "_2.1民間消費": "民間消費", "_2.2政府消費": "政府消費", "_2.3資本形成": "資本形成", "_3.1商品與服務輸出": "輸出", "_3.2商品與服務輸入": "輸入"}
+    for n, p, v in dg_xml(get(catalog()["6689"][0]), keep=lambda n: n.startswith("金額") and "連鎖實質值" in n):
+        k = next((b for a, b in N.items() if a in n), None)
+        if k: yield k, p, v
+def s_ipsa():
+    """經濟部：官方季節調整後的製造業生產指數。"""
+    for r in rows_csv(get(catalog()["16367"][0]))[1:]: yield f"{r[1]} {r[2]}".strip(), period(r[3], True), num(r[4])
 def s_npl():
     """金管會統計介面：本國銀行全體逾放比與備抵呆帳覆蓋率。聯徵中心：各類個人貸款的年底逾放比（餘額加權）。"""
     J = json.loads(get("https://stat.fsc.gov.tw/api/v1/public/datasets")); i = next(d["id"] for d in J if d["name"] == "金融競爭力_銀行局"); R = rows_csv(get(f"https://stat.fsc.gov.tw/api/v1/public/datasets/{i}/export")); h = R[0]
     for n, c in (("全體逾放比", "本國銀行逾放比率"), ("備抵呆帳覆蓋率", "本國銀行備抵呆帳覆蓋率")):
         for r in R[1:]: yield n, period(r[h.index("年月")], True), num(r[h.index(c)])
+    for r in R[1:]: yield "中小企業放款", period(r[h.index("年月")], True), num(r[next(i for i, c in enumerate(h) if "中小企業放款餘額" in c)])
     S = {}
     for r in rows_csv(get(JC + "NPL_1_63.csv")):
         if len(r) > 10 and r[0].isdigit() and num(r[9]) is not None and num(r[10]) is not None: S.setdefault((r[4].split(".")[-1], f"{r[0]}-{int(r[1]):02d}"), []).append((num(r[9]), num(r[10])))
@@ -181,7 +206,12 @@ def s_npl():
 
 MORE = {
  "mortgage": ("房貸與建築貸款逾放（每月人工讀取）", "金管會", "M", lambda: manual("mortgage")),
- "npl":     ("銀行逾放比與各類貸款逾放比", "金管會、聯徵中心", "M", s_npl),
+ "gdpsa":   ("季節調整後實質 GDP", "主計總處", "Q", s_gdpsa),
+ "ipsa":    ("季節調整後製造業生產指數", "經濟部", "M", s_ipsa),
+ "callx":   ("拆款利率區間與成交金額（日）", "央行", "D", s_callx),
+ "capex":   ("製造業營業額與固定資產增購", "經濟部", "Q", s_capex),
+ "firms":   ("公司與商業的新設、解散家數", "經濟部商業發展署", "M", s_firms),
+ "npl":     ("銀行逾放比、中小企業放款與各類貸款逾放比", "金管會、聯徵中心", "M", s_npl),
  "housetw": ("全國與六都住宅價格、房貸負擔率（每季人工讀取）", "內政部", "Q", s_housetw),
  "cardfsc": ("信用卡逾期比率（每月人工讀取）", "金管會", "M", lambda: manual("cardfsc")),
  "cbccard": ("信用卡簽帳與循環信用餘額", "央行", "M", s_cbccard),

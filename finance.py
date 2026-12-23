@@ -6,6 +6,7 @@
 import datetime as dt, json, re
 import numpy as np
 from fetch import TZ
+from page import clean, line, table
 from growth import load, pr, yoy, dif, neg, sub, ma, BASE, CON
 
 # 以下人工填寫。央行的公開檔常落後好幾個月，升降息當週要補一筆
@@ -24,6 +25,16 @@ FC = [("央行", 13.50, 7.08, 2.07, 2.02, "2026-12-17", 5.82, "https://focustaiw
 EV = [("2008 年金融海嘯", "2008-09", "2009-03"), ("2011 年歐債危機", "2011-08", "2011-12"), ("2015 年人民幣貶值", "2015-07", "2015-09"), ("2018 年第四季", "2018-10", "2018-12"),
       ("2020 年疫情", "2020-03", "2020-04"), ("2022 年快速升息", "2022-07", "2022-10"), ("2024 年 8 月", "2024-08", "2024-08"), ("2025 年 4 月關稅", "2025-04", "2025-04")]
 TIGHT = .3
+
+def callmkt():
+    """拆款市場：隔夜利率、高低差、一到兩週期利率與成交金額。做法參考紐約聯準銀行的參考利率。"""
+    A = load("call")["隔夜拆款加權平均"]; X = load("callx"); M = load("money"); rp = M["公債附條件交易利率-次級市場-1-30天(%)"]
+    def mm(S): g = {}; [g.setdefault(d[:7], []).append(v) for d, v in S.items()]; return {m: float(np.mean(v)) for m, v in g.items()}
+    a, hi, lo, w2, q = mm(A), mm(X["隔夜最高"]), mm(X["隔夜最低"]), mm(X["兩週"]), mm(X["成交金額"]); ms = [m for m in sorted(a) if m in w2 and m in rp]; n = ms[-1]; y = pr(n); rg = {m: hi[m] - lo[m] for m in ms}; pc = 100 * np.mean([rg[m] <= rg[n] for m in ms]); up = w2[n] - w2[y]; d = max(A)
+    txt = f"{n[:4]} 年 {int(n[5:])} 月隔夜平均 {a[n]:.3f}%，一年前 {a[y]:.3f}%。兩週期 {w2[n]:.2f}%，一年前 {w2[y]:.2f}%。" + ("隔夜利率沒變，兩週期卻變貴，我們的解讀是銀行對較長天期的資金比較保守，也反映升息預期。" if up > .08 and abs(a[n] - a[y]) < .05 else "")
+    return [line("拆款市場利率", "銀行彼此借錢的利率，月平均。附條件交易是用公債當擔保的 1 到 30 天利率。", ms, dict(on=[a[m] for m in ms], w2=[w2[m] for m in ms], rp=[rp[m] for m in ms]), dict(on="隔夜", w2="兩週", rp="公債附條件"), 121, [["十年", 121], ["全部", len(ms)]], d=2, step=.5, zero=True, after=txt),
+            table("市場有沒有卡住", "隔夜最高與最低利率的差距。差距突然拉大，代表有銀行借不到錢。", ["月份", "隔夜", "高低差", "兩週", "日均成交"], [[m.replace("-", "/"), f"{a[m]:.3f}%", f"{rg[m]:.3f}", f"{w2[m]:.2f}%", f"{q[m] / 100:,.0f} 億"] for m in ms[:-7:-1] + ["2020-03", "2008-10"]], (1, 2, 3, 4), after=f"目前的差距比 2005 年以來 {100 - pc:.0f}% 的月份都小，市場運作正常。2008 年 10 月是 {rg['2008-10']:.2f} 個百分點。" if pc < 50 else f"目前的差距在 2005 年以來排第 {pc:.0f} 百分位。" + ("市場出現壓力。" if pc >= 90 else "")),
+            f"拆款資料每個交易日一筆，央行每月公布一次，目前到 {d.replace('-', '/')}。升降息的影響要等下一次公布才看得到。"]
 
 def month(ds, x):
     g = {}
@@ -120,6 +131,7 @@ def main():
     ms = sorted(sm); out = dict(updated=dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), date=d[-1], month=last, now=now_m, h1=mn(h1), lead=mn(lead), view=[mn(t) for t in view], con=CON, tight=TIGHT, stress=r(s, 0), level=lv, rank=r(rank, 0), fci=r(f0), fci2=r(f2), fci_word=fw, jump=r((jump < dv).mean() * 100, 0), dp={k: r(v) for k, v in dp.items()}, hike=r(hike),
         parts=[dict(n=nm[k], v=r(A[k][-1], 0), raw=mn(raw[k])) for k in A], groups={k: r(v[-1], 0) for k, v in grp.items()}, gnow={k: r(gg[k][now_m]) for k in gg}, gold={k: r(gg[k][pr(now_m, 2)]) for k in gg},
         s=dict(months=ms, series=dict(stress=[r(sm[m], 1) for m in ms])), f=dict(months=fms, series=dict(fci=[r(full[m]) for m in fms])), events=events, after=after, auc=[r(auc(sm)), r(auc({m: v for m, v in month(d, A["dd"]).items() if m >= "2008-04"}))], use=use, cmp=cmp_, ai6=r(corr(fci, ai, 6)), rmse=[r(x) for x in rm], price=price, loans=vol_, margin=margin, index=r(P[-1], 0), dd=r(dd[-1], 1), vol=r(vol[-1], 0), rate=rate, fc=fc)
+    out["ex"] = clean(callmkt())
     json.dump(out, open("data/finance.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(h1, lead, *view, sep="\n"); print({k: out[k] for k in out if k not in ("s", "f", "view", "fc", "con")}); print(fc)
 

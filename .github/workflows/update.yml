@@ -21,14 +21,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install "openpyxl==3.1.5" numpy scipy xlrd pdfplumber
+      - run: pip install "openpyxl==3.1.5" numpy scipy statsmodels xlrd pdfplumber
       - name: fetch and build
         shell: bash
         run: |
           python fetch.py | tee -a "$GITHUB_STEP_SUMMARY"
           python items.py | tee -a "$GITHUB_STEP_SUMMARY"
           # 計算失敗時沿用舊頁面資料，但仍要存下今天抓到的數字
-          for f in build cpinow growth labor gdp finance cycle outlook policy price jobs credit housing daily world mood atlas overview; do
+          for f in build cpinow growth labor gdp finance cycle outlook policy price jobs credit housing daily world mood atlas twmd overview; do
             python $f.py | tee -a "$GITHUB_STEP_SUMMARY" || echo "::error::$f.py 失敗，沿用舊資料"
           done
       - name: commit
