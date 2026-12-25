@@ -204,10 +204,21 @@ def s_produce():
     for a, b in ([(roc(*s), roc(y, m))] if have else [(roc(x, 1), roc(min(x + 5, y), 12)) for x in range(2005, y + 1, 6)]): yield from ask(a, b)
 
 def s_fed():
-    R = rows_csv(get("https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/M.US?format=csv")); h = R[0]; t, v = h.index("TIME_PERIOD"), h.index("OBS_VALUE")
-    for r in R[1:]:
-        x = num(r[v]) if len(r) > v else None
-        if x is not None and x == x and r[t] >= "1985": yield "聯準會政策利率中點", r[t], x
+    """國際清算銀行。先問查詢服務，停擺時改抓同機構的整批下載檔（欄名是「代碼:說明」，含所有國家）。"""
+    def pick(R):
+        h = [c.split(":")[0] for c in next(R)]; f, a, t, v = map(h.index, ("FREQ", "REF_AREA", "TIME_PERIOD", "OBS_VALUE")); out = []
+        for r in R:
+            if len(r) <= v or r[f].split(":")[0] != "M" or r[a].split(":")[0] != "US" or r[t] < "1985": continue
+            x = num(r[v])
+            if x is not None and x == x: out.append(("聯準會政策利率中點", r[t], x))
+        if not out: raise RuntimeError("解析不到美國政策利率")
+        return out
+    try: out = pick(iter(rows_csv(get("https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/M.US?format=csv"))))
+    except Exception as e:
+        print(f"    fed 查詢服務失敗（{e}），改抓整批下載檔", flush=True)
+        z = zipfile.ZipFile(io.BytesIO(get("https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip")))
+        with z.open(z.namelist()[0]) as h: out = pick(csv.reader(io.TextIOWrapper(h, "utf-8-sig", newline="")))
+    yield from out
 
 def s_oil():
     """中油零售牌價，日期是生效日。現值每天抓；歷史端點不穩定，抓得到就補齊。"""
