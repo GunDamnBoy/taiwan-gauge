@@ -422,7 +422,7 @@ def s_cpisa():
                 if isinstance(v, float) and v > 0: yield "總指數（季調）", f"{int(y) + 1911}-{j:02d}", round(v, 2)
 
 MORE = {
- "nhiunit": ("健保新成立與停歇業投保單位", "健保署", "M", s_nhiunit),
+ "nhiunit": ("健保新成立與停歇業投保單位（人工補抓）", "健保署", "M", s_nhiunit),
  "entsale": ("營利事業家數與銷售額", "財政部", "M", s_entsale),
  "tax":     ("全國賦稅收入", "財政部", "M", s_tax),
  "govbond": ("政府公債發行與餘額", "央行", "M", s_govbond),

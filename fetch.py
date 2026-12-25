@@ -329,11 +329,12 @@ def latest(src):
             if r[0] != "series": out[(r[0], r[1])] = float(r[2])
     return out
 
-LOCAL = {"power"}          # 台電不回應 GitHub 的主機。官方檔保留近三年，在其他電腦執行 python fetch.py power 就能補齊
+# 台電與健保署的下載主機不回應 GitHub。在台灣的電腦執行 python fetch.py power nhiunit 再推送 db/ 就能補齊
+LOCAL = {"power", "nhiunit"}
 
 # 多久沒有新的一期就提醒（從那一期結束算起的天數）。預設依頻率，公布較慢的來源個別放寬；政策利率有調整才會變，不檢查
 LAG = {"D": 12, "M": 75, "Q": 150, "S": 400}
-SLOW = dict(call=75, callx=75, mrt=60, claims=80, card=95, cbccard=95, jcic=185, debtx=185, housetw=220, tpehouse=220, ccat=400, vacancy=900, cbctext=110, policy=None, port=80)
+SLOW = dict(call=75, callx=75, mrt=60, claims=80, card=95, cbccard=95, jcic=185, debtx=185, housetw=220, tpehouse=220, ccat=400, vacancy=900, cbctext=110, nhiunit=60, policy=None, port=80)
 def late(k, fq, last):
     n = SLOW.get(k, LAG.get(fq)); m = re.fullmatch(r"(\d{4})(?:Q(\d)|-(\d\d))?(?:-(\d\d))?", last or "")
     if not n or not m: return False
@@ -347,7 +348,10 @@ def run(only=None):
     sp = f"{DB}/_status.json"; st = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}
     for k, (name, org, fq, fn) in SOURCES.items():
         if only and k not in only: continue
-        if k in LOCAL and os.environ.get("GITHUB_ACTIONS"): print(f"--  {k:8} 不在 GitHub 上抓，沿用 {st.get(k, {}).get('last')}"); continue
+        if k in LOCAL and os.environ.get("GITHUB_ACTIONS"):   # 不抓，但仍檢查是否過期，提醒人工補抓
+            e = st.get(k, {}); e.update(name=name, org=org, freq=fq, late=late(k, fq, e.get("last")))
+            if e.get("last"): e.update(ok=True, error=None, added=0, revised=0)
+            st[k] = e; print(f"--  {k:8} 不在 GitHub 上抓，沿用 {e.get('last')}" + ("，該補抓了" if e["late"] else "")); continue
         e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY)
         try:
             old, new, cnt = latest(k), [], 0
