@@ -55,8 +55,9 @@
 - `gdp.py` 的 `OFFICIAL`（主計總處預測）由人工更新，過期自動隱藏，只用來對照。
 - `finance.py` 的 `RATE`（央行升降息）與 `FC`（機構預測）由人工更新。央行公開檔的利率常落後好幾個月。
 - `cycle.py` 的 `PK`（國發會高峰與谷底）與 `PROV`（暫定擴張到哪個月）由人工更新。
-- `db/oil.csv` 每天存中油現值。歷史牌價端點不穩定，抓得到時會自動補齊。`db/power.csv` 是台電每日尖峰負載，2023 年起。台電不回應 GitHub 主機，要在其他電腦執行 `python fetch.py power` 後推送，官方檔保留近三年。油價用在 CPI 即時預測，電力目前只存檔，留給每日景氣指數。
-- `db/nhiunit.csv` 是健保投保單位的新成立與停歇業家數。健保署的下載主機不回應 GitHub，每月要在台灣的電腦執行 `python fetch.py nhiunit`，再推送 `db/`。最新一期結束後超過 60 天沒補，來源明細會標示過期。
+- `db/oil.csv` 每天存中油現值。歷史牌價端點不穩定，抓得到時會自動補齊。`db/power.csv` 是台電每日尖峰負載，2023 年起。官方檔保留近三年。油價用在 CPI 即時預測，電力目前只存檔，留給每日景氣指數。
+- `db/nhiunit.csv` 是健保投保單位的新成立與停歇業家數。
+- 台電與健保署不回應 GitHub 主機，所以由 Mac mini 每天 17:10 執行 `mac/feed.sh`，有新數字才推送。安裝：把程式庫 clone 到 `~/taiwan-gauge-feed`，再執行 `bash ~/taiwan-gauge-feed/mac/install.sh`。這個資料夾每次都會還原成 GitHub 的版本，不要在裡面改程式。紀錄在 `~/Library/Logs/taiwan-gauge-feed.log`。電力超過 12 天、健保超過 60 天沒有新的一期，來源明細會標示「久未更新」。
 - 每次理監事會後要更新三處：`finance.py` 的 `RATE`、`policy.py` 的 `NEXT`、`overview.py` 的 `POLICY`。`policy.py` 的 `FED` 只在國際清算銀行還沒更新時補。
 - `cpinow.py` 的 `CNY` 是春節日期，已填到 2030 年。
 - `db/nowcast.csv` 是真正的即時紀錄，不要重建或刪除。

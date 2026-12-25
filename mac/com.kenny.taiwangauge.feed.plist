@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.kenny.taiwangauge.feed</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>__DIR__/mac/feed.sh</string></array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>17</integer><key>Minute</key><integer>10</integer></dict>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/taiwan-gauge-feed.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/taiwan-gauge-feed.log</string>
+</dict>
+</plist>

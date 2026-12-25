@@ -305,7 +305,7 @@ SOURCES = {
  "produce": ("北農批發均價（日）", "台北農產", "D", s_produce),
  "fed":    ("美國政策利率（月底）", "國際清算銀行", "M", s_fed),
  "oil":    ("油品零售牌價", "中油", "W", s_oil),
- "power":  ("每日尖峰負載（人工補抓）", "台電", "D", s_power),
+ "power":  ("每日尖峰負載", "台電", "D", s_power),
  "gdpind": ("GDP 貢獻度（分行業）", "主計總處", "Q", s_gdpind),
  "retail": ("批發零售餐飲營業額", "經濟部", "M", lambda: moea(get(MOEA + "ea.csv"), lambda r: r[0] == "營業額" and "％" not in r[5])),
  "lfs":    ("人力資源調查", "主計總處", "M", s_lfs),
@@ -329,7 +329,7 @@ def latest(src):
             if r[0] != "series": out[(r[0], r[1])] = float(r[2])
     return out
 
-# 台電與健保署的下載主機不回應 GitHub。在台灣的電腦執行 python fetch.py power nhiunit 再推送 db/ 就能補齊
+# 台電與健保署的下載主機不回應 GitHub。由 Mac mini 每天執行 mac/feed.sh 補抓並推送
 LOCAL = {"power", "nhiunit"}
 
 # 多久沒有新的一期就提醒（從那一期結束算起的天數）。預設依頻率，公布較慢的來源個別放寬；政策利率有調整才會變，不檢查
@@ -348,10 +348,11 @@ def run(only=None):
     sp = f"{DB}/_status.json"; st = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}
     for k, (name, org, fq, fn) in SOURCES.items():
         if only and k not in only: continue
-        if k in LOCAL and os.environ.get("GITHUB_ACTIONS"):   # 不抓，但仍檢查是否過期，提醒人工補抓
-            e = st.get(k, {}); e.update(name=name, org=org, freq=fq, late=late(k, fq, e.get("last")))
-            if e.get("last"): e.update(ok=True, error=None, added=0, revised=0)
-            st[k] = e; print(f"--  {k:8} 不在 GitHub 上抓，沿用 {e.get('last')}" + ("，該補抓了" if e["late"] else "")); continue
+        if k in LOCAL and os.environ.get("GITHUB_ACTIONS"):   # 不抓，但依 Mac mini 推送的檔案更新狀態，並檢查是否過期
+            e = st.get(k, {}); o = latest(k); e.update(name=name, org=org, freq=fq)
+            if o: e.update(ok=True, error=None, added=0, revised=0, series=len({s for s, _ in o}), last=max(p for _, p in o), first=min(p for _, p in o))
+            e["late"] = late(k, fq, e.get("last"))
+            st[k] = e; print(f"--  {k:8} 不在 GitHub 上抓，沿用 {e.get('last')}" + ("，久未更新，請檢查 Mac mini" if e["late"] else "")); continue
         e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY)
         try:
             old, new, cnt = latest(k), [], 0
