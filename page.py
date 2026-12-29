@@ -31,7 +31,7 @@ def clean(x):
 
 def emit(name, date, h1, lead, kpi, view, blocks, note, src, **extra):
     st = json.load(open(f"{DB}/_status.json", encoding="utf-8")); S = [st[k] for k in src if k in st]
-    out = clean(dict(updated=dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), date=date, h1=h1, lead=lead, kpi=kpi, view=view, blocks=blocks, note=note, ok=sum(bool(s.get("ok")) for s in S), n=len(S),
+    out = clean(dict(updated=dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), date=date, h1=h1, lead=lead, kpi=kpi, view=view, blocks=blocks, note=note, ok=sum(bool(s.get("ok")) and not s.get("stale") for s in S), n=len(S),
         src=[[s["name"], s["org"], s.get("last")] for s in S], **extra))
     json.dump(out, open(f"data/{name}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(out["h1"], out["lead"], sep="\n"); [print("-", a, b) for a, b in out["view"]]; return out

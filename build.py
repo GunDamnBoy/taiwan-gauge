@@ -97,7 +97,7 @@ def main():
         use=[{k: (r(v) if isinstance(v, float) else v) for k, v in u.items()} for u in use], use_n=n, const=r(const),
         wide_base=r(wb), sticky_weight=r(L["sw"]),
         recon=dict(mine=r(L["recon"]), official=L["cpi"], mean_abs=r(S.mean(abs(X[m]["recon"] - X[m]["cpi"]) for m in ms))),
-        db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "error", "checked")}) for k, v in st.items()])
+        db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "stale", "error", "checked")}) for k, v in st.items()])
     json.dump(out, open("data/inflation.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(now, h1); print(lead); print(*view, sep="\n")
     print([(x["g"], round(x["w"], 1), round(x["c"], 2), round(x["y"], 2), round(x["prev"], 2)) for x in C], round(tot, 2)); print(out["use"], out["const"], out["recon"], round(wb), round(L["sw"]))

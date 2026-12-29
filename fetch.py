@@ -5,18 +5,53 @@ db/<來源>.csv 四欄：series, period, value, seen
   - 最新值 = 同一個 series＋period 的最後一列。seen 是第一次看到這個數字的日期。
 每個來源各自獨立，一個失敗不影響其他來源。結果寫在 db/_status.json。
 """
-import csv, html, io, json, os, re, subprocess, sys, tempfile, time, urllib.parse, zipfile, datetime as dt
+import csv, email.utils, html, io, json, os, re, subprocess, sys, tempfile, time, urllib.parse, zipfile, datetime as dt
 
 TZ = dt.timezone(dt.timedelta(hours=8))
 TODAY = dt.datetime.now(TZ).strftime("%Y-%m-%d")
 DB = "db"
 
+# 需要放慢的網站：兩次請求至少隔幾秒。同一個檔案一次更新只抓一次；回 403 或 429 就停止，當次不再抓這個網站
+PACE = {"service.moea.gov.tw": 12}
+CATALOG = "https://data.gov.tw/datasets/export/csv"
+SEEN, DONE, LAST, STOP = [], {}, {}, {}     # 目前來源的回應紀錄、已抓的檔案、上次請求時間、已停抓的網站
+
+def head(text):
+    """從 curl 存下的標頭取狀態碼、快取標記、檔案日期。有轉址時只看最後一段。"""
+    b = [x for x in re.split(r"(?m)^(?=HTTP/)", text) if x.startswith("HTTP/") and "Connection Established" not in x.split("\n")[0]]
+    if not b: return dict(http=None, cache=None, file=None)
+    h = {k.strip().lower(): v.strip() for k, _, v in (l.partition(":") for l in b[-1].splitlines()[1:])}
+    try: f = email.utils.parsedate_to_datetime(h["last-modified"]).astimezone(TZ).strftime("%Y-%m-%d %H:%M")
+    except (KeyError, ValueError, TypeError): f = None
+    return dict(http=int(b[-1].split()[1]), cache=h.get("cf-cache-status"), file=f)
+
 def get(url, tries=3):
+    host = urllib.parse.urlsplit(url).netloc; gap = PACE.get(host)
+    if url in DONE:                               # 只有 PACE 的網站會存，成功與失敗都共用
+        body, m, err = DONE[url]; SEEN.append(m)
+        if err: raise RuntimeError(err)
+        return body
+    if host in STOP: raise RuntimeError(f"這次不再抓 {host}，先前回 HTTP {STOP[host]}")
     for i in range(tries):
-        p = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", "90", "-A", "Mozilla/5.0", url], capture_output=True)
-        if p.returncode == 0 and len(p.stdout) > 50: return p.stdout
+        if gap: time.sleep(max(0, LAST.get(host, -gap) + gap - time.monotonic()))
+        with tempfile.NamedTemporaryFile("r", encoding="latin-1") as t:
+            p = subprocess.run(["curl", "-sL", "--fail", "--connect-timeout", "15", "-m", "90", "-A", "Mozilla/5.0", "-D", t.name, url], capture_output=True)
+            m = head(open(t.name, encoding="latin-1").read())
+        LAST[host] = time.monotonic()
+        if p.returncode == 0 and len(p.stdout) > 50:
+            if url != CATALOG: SEEN.append(m)
+            if gap: DONE[url] = p.stdout, m, None
+            return p.stdout
+        if gap and m["http"] in (403, 429): STOP[host] = m["http"]; break
         time.sleep(3 * (i + 1))
-    raise RuntimeError(f"抓取失敗 curl={p.returncode} bytes={len(p.stdout)}")
+    err = f"抓取失敗 curl={p.returncode} HTTP={m['http'] or '無回應'} bytes={len(p.stdout)}"; SEEN.append(m)
+    if gap: DONE[url] = None, m, err
+    raise RuntimeError(err)
+
+def seen():
+    """這個來源的回應摘要。cache 是 STALE 代表 Cloudflare 連不到源站，給的是過期的快取，可能不是最新檔。"""
+    old = any(m["cache"] == "STALE" for m in SEEN); f = [m["file"] for m in SEEN if m["file"]]
+    return dict(http=SEEN[-1]["http"] if SEEN else None, cache="STALE" if old else SEEN[-1]["cache"] if SEEN else None, file=min(f) if f else None, stale=old)
 
 def dec(b):
     for e in ("utf-8-sig", "cp950"):
@@ -73,7 +108,7 @@ def catalog():
     """從政府資料開放平臺查下載網址（官方換檔名時不用改程式）。"""
     if not DGT:
         csv.field_size_limit(10**9)
-        for r in csv.DictReader(io.StringIO(dec(get("https://data.gov.tw/datasets/export/csv")))):
+        for r in csv.DictReader(io.StringIO(dec(get(CATALOG)))):
             DGT[r["資料集識別碼"]] = [u for u in re.split(r";(?=http)", r["資料下載網址"]) if u]
     return DGT
 
@@ -351,9 +386,9 @@ def run(only=None):
         if k in LOCAL and os.environ.get("GITHUB_ACTIONS"):   # 不抓，但依 Mac mini 推送的檔案更新狀態，並檢查是否過期
             e = st.get(k, {}); o = latest(k); e.update(name=name, org=org, freq=fq)
             if o: e.update(ok=True, error=None, added=0, revised=0, series=len({s for s, _ in o}), last=max(p for _, p in o), first=min(p for _, p in o))
-            e["late"] = late(k, fq, e.get("last"))
+            e["late"] = late(k, fq, e.get("last")); [e.pop(x, None) for x in ("http", "cache", "file", "stale")]
             st[k] = e; print(f"--  {k:8} 不在 GitHub 上抓，沿用 {e.get('last')}" + ("，久未更新，請檢查 Mac mini" if e["late"] else "")); continue
-        e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY)
+        e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY); SEEN.clear()
         try:
             old, new, cnt = latest(k), [], 0
             for s, p, v in fn():
@@ -361,6 +396,8 @@ def run(only=None):
                 cnt += 1; v = float(f"{v:.15g}")   # 存檔與比對用同一精度，否則會誤判成官方修正
                 if old.get((s, p)) != v: new.append((s, p, v, (s, p) in old)); old[(s, p)] = v
             if not cnt: raise RuntimeError("解析不到任何資料")
+            m = seen()
+            if m["stale"] and (m["file"] or "9") < (e.get("file") or ""): raise RuntimeError(f"舊快取的檔案日期 {m['file']} 比上次的 {e['file']} 更舊，不採用")
             f = f"{DB}/{k}.csv"; first = not os.path.exists(f)
             if new:
                 with open(f, "a", encoding="utf-8", newline="") as h:
@@ -372,12 +409,16 @@ def run(only=None):
                      added=sum(not x[3] for x in new), revised=sum(x[3] for x in new))
         except Exception as x:
             e.update(ok=False, error=f"{type(x).__name__}: {x}"[:160], added=0, revised=0)
-        e["late"] = late(k, fq, e.get("last"))
-        st[k] = e; print(f"{'OK ' if e['ok'] else 'ERR'} {k:8} {e.get('first')}→{e.get('last')} 序列{e.get('series')} 新增{e['added']} 修正{e['revised']} {e['error'] or ''}", flush=True)
+        e["late"] = late(k, fq, e.get("last")); m = seen()
+        e.update(http=m["http"], cache=m["cache"], stale=e["ok"] and m["stale"], file=m["file"] if e["ok"] else e.get("file"))   # 失敗時保留上次的檔案日期，下次才比得出新舊
+        st[k] = e; print(f"{'OK ' if e['ok'] else 'ERR'} {k:8} {e.get('first')}→{e.get('last')} 序列{e.get('series')} 新增{e['added']} 修正{e['revised']} {e['error'] or ''}" + (f" 舊快取（檔案日期 {e['file']}）" if e["stale"] else ""), flush=True)
     json.dump(st, open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     bad = [k for k, e in st.items() if not e.get("ok")]
     old_ = [f"{k}（{e['last']}）" for k, e in st.items() if e.get("late")]
     if old_: print("久未更新：" + "、".join(old_))
-    print(f"{len(st)-len(bad)}/{len(st)} 個來源正常" + (f"，失敗：{bad}" if bad else ""))
+    if any(e.get("stale") for e in st.values()): print("舊快取，可能不是最新檔：" + "、".join(k for k, e in st.items() if e.get("stale")))
+    print(f"{sum(bool(e.get('ok')) and not e.get('stale') for e in st.values())}/{len(st)} 個來源正常" + (f"，失敗：{bad}" if bad else ""))
 
-if __name__ == "__main__": run(set(sys.argv[1:]))
+if __name__ == "__main__":
+    import fetch          # fetch2 也是從 fetch 匯入。用同一份模組，抓過的檔案與間隔才會共用
+    fetch.run(set(sys.argv[1:]))

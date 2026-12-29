@@ -106,9 +106,9 @@ def main():
                 dict(id="policy", kpi=[f"{B['rate']:.3f}%", "重貼現率"], name="政策利率", month=B["em"], h1=B["h1"], lead=B["lead"], spark=dict(months=B["a"]["months"][-73:], pol=B["a"]["series"]["pol"][-73:], eff=B["a"]["series"]["eff"][-73:])),
                 dict(id="inflation", kpi=[f"{s['cpi']:.2f}%", "CPI 年增"], name="通膨", month=I["month"], h1=I["h1"], lead=I["lead"], spark=dict(months=I["months"][-37:], cpi=I["series"]["cpi"][-37:], sticky=I["series"]["sticky"][-37:])),
                 dict(id="cycle", name="景氣收縮機率", month=C["month"], h1=C["h1"], lead=C["lead"], spark=dict(months=C["a"]["months"][-73:], pnow=C["a"]["series"]["pnow"][-73:]))],
-        more=more(), db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "late", "error", "checked")}) for k, v in st.items()],
+        more=more(), db=[dict(id=k, **{f: v.get(f) for f in ("name", "org", "freq", "first", "last", "series", "ok", "late", "stale", "error", "checked")}) for k, v in st.items()],
         fail=open("fail.txt").read().split() if os.path.exists("fail.txt") else [],      # 今天計算失敗、沿用舊資料的頁面
-        sources_ok=sum(bool(v.get("ok")) for v in st.values()), sources=len(st))
+        sources_ok=sum(bool(v.get("ok")) and not v.get("stale") for v in st.values()), sources=len(st))
     json.dump(out, open("data/index.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(out["headline"]); print(*view, sep="\n")
 

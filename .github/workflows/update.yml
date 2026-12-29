@@ -1,6 +1,6 @@
 name: update
 # 每天傍晚更新一次（官方多在 16:00 公布）。任何來源失敗都沿用舊值，頁面會標示異常。
-# GitHub 的排程可能延後或漏掉，所以排三個時間（台北 18:23、19:07、20:37）。當天 17:00 以後已經更新過就跳過。
+# GitHub 的排程可能延後或漏掉，所以排三個時間（台北 18:23、19:07、20:37）。最近一個 17:00 以後已經更新過就跳過，排程拖到隔天凌晨才跑也一樣。
 # 手動觸發一律執行。
 on:
   schedule:
@@ -30,7 +30,7 @@ jobs:
         run: |
           go=yes
           if [ "${{ github.event_name }}" = schedule ]; then
-            n=$(git log --author=taiwan-gauge-bot --since="$(TZ=Asia/Taipei date +%F)T17:00:00+08:00" --format=%h | wc -l)
+            n=$(git log --author=taiwan-gauge-bot --since="$(TZ=Asia/Taipei date -d '17 hours ago' +%F)T17:00:00+08:00" --format=%h | wc -l)
             [ "$n" -gt 0 ] && go=no
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"; echo "今天要更新：$go" >> "$GITHUB_STEP_SUMMARY"

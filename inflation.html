@@ -64,7 +64,7 @@ load('data/cpinow.json',D=>{
   legend('lgN',['act','est'],['var(--s0)','var(--s1)']);line('pN',D.back,['act','est'],['var(--s0)','var(--s1)'],999,{h:300,ref:2,aria:'CPI 即時預測與實際值'});
 });
 load('data/inflation.json',D=>{
-  const s=D.series,l=k=>s[k].at(-1),a=(k,n)=>s[k].at(-1-n),avg=k=>s[k].reduce((p,c)=>p+c)/s[k].length,ok=D.db.filter(d=>d.ok).length;
+  const s=D.series,l=k=>s[k].at(-1),a=(k,n)=>s[k].at(-1-n),avg=k=>s[k].reduce((p,c)=>p+c)/s[k].length,ok=D.db.filter(d=>d.ok&&!d.stale).length;
   $('mo').textContent=`資料月份 ${ym(D.month)}`;$('h1').textContent=D.h1;$('lead').textContent=D.lead;
   pill(ok,D.db.length);
   const df=(k,u='')=>{const d=l(k)-a(k,1);return `較上月 ${d>=0?'+':'−'}${f(Math.abs(d),k=='wide'?1:2)}`};
