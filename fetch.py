@@ -377,6 +377,33 @@ def late(k, fq, last):
     else: mo = int(m[2]) * 3 if m[2] else int(m[3] or 12); end = dt.date(int(m[1]) + mo // 12, mo % 12 + 1, 1) - dt.timedelta(1)
     return (dt.date.fromisoformat(TODAY) - end).days > n
 
+def orders_manual(k):
+    """外銷訂單新聞稿的人工補值（manual/orders.csv，億美元），換成資料庫的百萬美元。有一處不合理就整批不採用。"""
+    R = [r for r in csv.reader(open("manual/orders.csv", encoding="utf-8")) if r and not r[0].startswith("#")]; T, G = "外銷訂單金額", R[0][2:]
+    if R[0][:2] != ["period", T] or set(G) != {s for s, _ in latest("ordergoods")}: raise RuntimeError("人工補值的欄名和資料庫不同")
+    base = {**latest("orders"), **latest("ordergoods")}; out = []
+    for r in sorted(R[1:]):
+        p, v = r[0], [num(x) for x in r[1:]]
+        if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", p) or p >= TODAY[:7]: raise RuntimeError(f"人工補值的月份不對：{p}")
+        if len(r) != len(R[0]) or v[0] is None: raise RuntimeError(f"人工補值 {p} 欄數不對或缺總額")
+        if any(x is None for x in v[1:]) and any(x.strip() for x in r[2:]): raise RuntimeError(f"人工補值 {p} 的貨品沒有填齊")
+        x = {n: round(a * 100, 4) for n, a in zip(R[0][1:], v) if a is not None}; q = f"{int(p[:4]) - (p[5:] == '01')}-{(int(p[5:]) - 2) % 12 + 1:02d}"
+        for n, a in x.items():
+            b = base.get((n, q)); lo, hi = (.6, 1.6) if n == T else (.35, 2.3)      # 2016 年以來的月變動都在這個範圍內
+            if not b or not lo < a / b < hi: raise RuntimeError(f"人工補值 {p} {n} {a / 100:g} 億和前一個月 {(b or 0) / 100:g} 億差太多，請檢查單位")
+            base[(n, p)] = a
+        if len(x) > 1 and not .87 < sum(x[n] for n in G) / x[T] < .97: raise RuntimeError(f"人工補值 {p} 的貨品合計和總額不合")
+        out += [(n, p, a) for n, a in x.items() if (n == T) == (k == "orders")]
+    return out
+
+def fill(k, e):
+    """先寫入人工補值。只補官方檔沒有的月份；補過而官方還沒公布的，可以改正。"""
+    old, man = latest(k), set(e.get("manual", [])); has = {p for _, p in old}
+    new = [(s, p, v) for s, p, v in orders_manual(k) if (p not in has or p in man) and old.get((s, p)) != v]
+    if not new: return
+    with open(f"{DB}/{k}.csv", "a", encoding="utf-8", newline="") as h: csv.writer(h, lineterminator="\n").writerows([s, p, f"{v:.15g}", TODAY] for s, p, v in new)
+    e.update(manual=sorted(man | {p for _, p, _ in new}), changed=TODAY, last=max(has | {p for _, p, _ in new})); print(f"補  {k:8} 人工補值 {'、'.join(sorted({p for _, p, _ in new}))}")
+
 def run(only=None):
     from fetch2 import MORE
     os.makedirs(DB, exist_ok=True); SOURCES.update(MORE)
@@ -388,12 +415,15 @@ def run(only=None):
             if o: e.update(ok=True, error=None, added=0, revised=0, series=len({s for s, _ in o}), last=max(p for _, p in o), first=min(p for _, p in o))
             e["late"] = late(k, fq, e.get("last")); [e.pop(x, None) for x in ("http", "cache", "file", "stale")]
             st[k] = e; print(f"--  {k:8} 不在 GitHub 上抓，沿用 {e.get('last')}" + ("，久未更新，請檢查 Mac mini" if e["late"] else "")); continue
-        e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY); SEEN.clear()
+        e = st.get(k, {}); e.update(name=name, org=org, freq=fq, checked=TODAY); SEEN.clear(); bad_fill = None
+        if k in ("orders", "ordergoods"):
+            try: fill(k, e)
+            except Exception as x: bad_fill = str(x)
         try:
-            old, new, cnt = latest(k), [], 0
+            old, new, cnt, got = latest(k), [], 0, set()
             for s, p, v in fn():
                 if p is None or v is None: continue
-                cnt += 1; v = float(f"{v:.15g}")   # 存檔與比對用同一精度，否則會誤判成官方修正
+                cnt += 1; got.add(p); v = float(f"{v:.15g}")   # 存檔與比對用同一精度，否則會誤判成官方修正
                 if old.get((s, p)) != v: new.append((s, p, v, (s, p) in old)); old[(s, p)] = v
             if not cnt: raise RuntimeError("解析不到任何資料")
             m = seen()
@@ -407,10 +437,13 @@ def run(only=None):
                 e["changed"] = TODAY
             e.update(ok=True, error=None, series=len({s for s, _ in old}), last=max(p for _, p in old), first=min(p for _, p in old),
                      added=sum(not x[3] for x in new), revised=sum(x[3] for x in new))
+            if e.get("manual"): e["manual"] = [p for p in e["manual"] if p not in got]      # 官方檔有了，就不再是人工補值
+            if bad_fill: raise RuntimeError(bad_fill)
         except Exception as x:
             e.update(ok=False, error=f"{type(x).__name__}: {x}"[:160], added=0, revised=0)
         e["late"] = late(k, fq, e.get("last")); m = seen()
         e.update(http=m["http"], cache=m["cache"], stale=e["ok"] and m["stale"], file=m["file"] if e["ok"] else e.get("file"))   # 失敗時保留上次的檔案日期，下次才比得出新舊
+        if not e.get("manual"): e.pop("manual", None)
         st[k] = e; print(f"{'OK ' if e['ok'] else 'ERR'} {k:8} {e.get('first')}→{e.get('last')} 序列{e.get('series')} 新增{e['added']} 修正{e['revised']} {e['error'] or ''}" + (f" 舊快取（檔案日期 {e['file']}）" if e["stale"] else ""), flush=True)
     json.dump(st, open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     bad = [k for k, e in st.items() if not e.get("ok")]
