@@ -386,13 +386,14 @@ def orders_manual(k):
         p, v = r[0], [num(x) for x in r[1:]]
         if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", p) or p >= TODAY[:7]: raise RuntimeError(f"人工補值的月份不對：{p}")
         if len(r) != len(R[0]) or v[0] is None: raise RuntimeError(f"人工補值 {p} 欄數不對或缺總額")
-        if any(x is None for x in v[1:]) and any(x.strip() for x in r[2:]): raise RuntimeError(f"人工補值 {p} 的貨品沒有填齊")
+        miss = [n for n, a in zip(G, v[1:]) if a is None and n not in ("紡織品", "運輸工具及其設備")]      # 附表把這兩種併進其餘貨品，網站也沒用到
+        if miss and any(x.strip() for x in r[2:]): raise RuntimeError(f"人工補值 {p} 的貨品沒有填齊：{'、'.join(miss)}")
         x = {n: round(a * 100, 4) for n, a in zip(R[0][1:], v) if a is not None}; q = f"{int(p[:4]) - (p[5:] == '01')}-{(int(p[5:]) - 2) % 12 + 1:02d}"
         for n, a in x.items():
             b = base.get((n, q)); lo, hi = (.6, 1.6) if n == T else (.35, 2.3)      # 2016 年以來的月變動都在這個範圍內
             if not b or not lo < a / b < hi: raise RuntimeError(f"人工補值 {p} {n} {a / 100:g} 億和前一個月 {(b or 0) / 100:g} 億差太多，請檢查單位")
             base[(n, p)] = a
-        if len(x) > 1 and not .87 < sum(x[n] for n in G) / x[T] < .97: raise RuntimeError(f"人工補值 {p} 的貨品合計和總額不合")
+        if len(x) > 1 and not .82 < sum(x[n] for n in G if n in x and n not in ("紡織品", "運輸工具及其設備")) / x[T] < .945: raise RuntimeError(f"人工補值 {p} 的貨品合計和總額不合")
         out += [(n, p, a) for n, a in x.items() if (n == T) == (k == "orders")]
     return out
 
