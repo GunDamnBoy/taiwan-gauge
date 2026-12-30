@@ -3,6 +3,7 @@
 {
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mz=t=>`${t.slice(0,4)}.${+t.slice(5)}`,neg=v=>(v<0?'−':'')+Math.abs(v).toFixed(Math.abs(v)<100?1:0);let ob=null,R=null,mi=0,k0='hero';
 $('tn').replaceChildren(...NAV.slice(1).map(g=>E('a',{href:hrf(g[1][0][0]),text:g[0]})));
+ MTabs($('tn'),document.querySelector('.stage'),{k:'8,26,99'});
 const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 const sign=t=>{t=String(t).replace('-','−');return/^[+−]/.test(t)?[E('i',{class:'sg',text:t[0]}),t.slice(1)]:[t]},num=(t,c)=>E('b',{class:'num'+(c?' '+c:'')},...sign(t));
 get('data/index.json').then(D=>{
@@ -30,7 +31,7 @@ function month(m){mi=m;$('rg').value=m;$('rg').setAttribute('aria-valuetext',mz(
 const stop=()=>{clearInterval(tm);tm=0;$('play').setAttribute('aria-label','播放');$('play').firstElementChild.innerHTML='<path d="M5 3l12 7-12 7z"/>'};
 $('play').addEventListener('click',()=>{if(tm)return stop();if(mi>=R.months.length-1)month(0);$('play').setAttribute('aria-label','暫停');$('play').firstElementChild.innerHTML='<path d="M4 3h4v14H4zM12 3h4v14h-4z"/>';tm=setInterval(()=>{mi<R.months.length-1?month(mi+1):stop()},90)});
 $('rg').addEventListener('input',()=>{stop();month(+$('rg').value)});
-function lay(){const W=ob.W();document.querySelectorAll('.lb').forEach((e,j)=>{const a=L[j];if(!a)return;const p=ob.at(a[0],a[2],.12),w=e.offsetWidth,x=Math.max(8,Math.min(W-w-8,p[0]-w/2));e._y=Math.max(ob.mob()?64:100,p[1]-24);for(let q=0;q<j;q++){const o=e.parentNode.children[q];if(Math.abs(o._y-e._y)<26&&Math.abs(o._x-x)<Math.max(w,o.offsetWidth))e._y=o._y-28}e._x=x;e.style.transform=`translate(${x}px,${e._y-8}px)`});
+function lay(){const W=ob.W();document.querySelectorAll('.lb').forEach((e,j)=>{const a=L[j];if(!a)return;const p=ob.at(a[0],a[2],.12),w=e.offsetWidth,x=Math.max(8,Math.min(W-w-8,p[0]-w/2));e._y=Math.max(ob.mob()?82:100,p[1]-24);for(let q=0;q<j;q++){const o=e.parentNode.children[q];if(Math.abs(o._y-e._y)<26&&Math.abs(o._x-x)<Math.max(w,o.offsetWidth))e._y=o._y-28<(ob.mob()?82:100)?o._y+28:o._y-28}e._x=x;e.style.transform=`translate(${x}px,${e._y-8}px)`});
  document.querySelectorAll('.yr').forEach(e=>{const p=ob.axis(+e.dataset.m);e.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,0)`})}
 get('data/ridge.json').then(D=>{R=D;const n=D.months.length,rg=$('rg');rg.max=n-1;const s=[...D.rows].sort((a,b)=>b.v[n-1]-a.v[n-1]),li=r=>E('li',{},r.n,num(neg(r.v[n-1])+'%'));$('hi').replaceChildren(...s.slice(0,4).map(li));$('lo').replaceChildren(...s.filter(r=>r.v[n-1]<0).slice(-3).reverse().map(li));
  const up=s.filter(r=>r.v[n-1]>0).length;$('nh').innerHTML=`${s.length} 個業別，<br>${up} 個在成長。`;
