@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台灣景氣儀表</title>
+<meta name="description" content="台灣景氣與物價的預測：GDP、CPI 與企業營收。使用公開資料，每天更新。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="classic.css">
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <nav class="nav" id="nav" aria-label="主題"></nav>
+  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
+  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
+  <a class="hero" id="hero" hidden></a>
+</div></header>
+
+<section class="band"><div class="wrap"><h2>我們的預測</h2><p class="sub">點任何一格，可以看計算方法和改變看法的條件。</p><div class="fcs" id="fcs"></div></div></section>
+
+<section class="band"><div class="wrap"><h2>為什麼這樣看</h2><ul class="view" id="view" style="margin-top:12px"></ul><p class="note" id="pol" style="margin:8px 0 0"></p></div></section>
+
+<section class="band"><div class="wrap"><h2>哪些變化會讓我們改看法</h2><div class="tw"><table><thead><tr><th>指標</th><th class="n">現在</th><th>門檻</th><th>代表什麼</th></tr></thead><tbody id="watch"></tbody></table></div></div></section>
+
+<section class="band"><div class="wrap"><h2>全部主題</h2>
+  <details><summary>展開每一頁的結論</summary><div class="tw more"><table><thead><tr><th>主題</th><th>結論</th><th class="n">代表數字</th></tr></thead><tbody id="more"></tbody></table></div></details>
+  <details><summary id="dsum"></summary><div class="tw"><table><thead><tr><th>資料</th><th>最新一期</th><th class="hs">起點</th><th class="n hs">序列數</th><th>狀態</th></tr></thead><tbody id="db"></tbody></table></div></details>
+  <div class="note" id="note"></div></div></section>
+
+<script src="app.js"></script>
+<script>
+nav('index');
+const pc=v=>v+'%';
+// 機率：長條，標出平常的水準
+const barP=d=>E('div',{class:'gz'},E('div',{class:'gt'},E('i',{style:`width:${d.p}%`}),d.base==null?null:E('u',{style:`left:${d.base}%`})),E('div',{class:'ax num'},E('span',{text:'0%'}),E('span',{text:'100%'})));
+// 區間：色帶是預測範圍，圓點是中間值，直線是對照
+const barR=d=>{const [a,b]=d.ax,x=v=>Math.max(0,Math.min(100,(v-a)/(b-a)*100)),[lo,hi,m]=d.r;return E('div',{class:'gz'},E('div',{class:'gt'},E('i',{class:'rg',style:`left:${x(lo)}%;width:${x(hi)-x(lo)}%`}),...d.marks.map(k=>E('u',{style:`left:${x(k[1])}%`})),m==null?null:E('s',{style:`left:${x(m)}%`})),E('div',{class:'ax num'},E('span',{text:(a<0?'−'+-a:a)+'%'}),E('span',{text:b+'%'})),E('div',{class:'mk'},E('i'),d.marks.map(k=>`${k[0]}${/[A-Za-z%\d]$/.test(k[0])?'':' '+(k[1]<0?'−'+Math.abs(k[1]).toFixed(1):(+k[1]).toFixed(Number.isInteger(k[1])?0:1))+'%'}`).join('、')))};
+const prev=d=>d.prev&&d.prev[0]!=d.prev[2]?E('span',{class:'pv',text:`${d.prev[1].slice(5).replace('-','/')} 是 ${d.prev[0]}`}):null;
+const card=d=>E('a',{class:'fc',href:d.id+'.html'},E('span',{class:'q',text:d.q}),E('span',{class:'v'},E('b',{class:'num',text:d.v}),E('small',{text:d.vs}),prev(d)),d.kind=='p'?barP(d):barR(d),E('span',{class:'say',text:d.say}),E('span',{class:'fk'},E('b',{text:'可信度 '+d.grade}),d.track));
+load('data/index.json',D=>{
+  $('mo').textContent=`更新 ${D.updated}`;pill(D.sources_ok,D.sources);if((D.fail||[]).length){$('pill').textContent=`${D.fail.length} 頁沿用舊資料`;$('pill').className='chip bad'}
+  $('h1').textContent=D.h.join('，');$('lead').textContent=D.lead;
+  const h=D.forecasts.find(x=>x.hero);
+  if(h){$('hero').hidden=false;$('hero').href=h.id+'.html';$('hero').append(E('span',{class:'q',text:h.q}),E('span',{class:'v'},E('b',{class:'num',text:h.v}),E('small',{text:h.vs}),prev(h)),E('div',{class:'pb'},...h.tri.map((t,i)=>E('i',{class:'pc'+i,style:`flex:${Math.max(t[1],1.5)}`}))),E('div',{class:'pbl'},...h.tri.map((t,i)=>E('span',{},E('i',{class:'pc'+i}),`${t[0]} ${t[1]}%`))),E('span',{class:'say',text:h.say}),E('span',{class:'fk'},E('b',{text:'可信度 '+h.grade}),h.track))}
+  $('fcs').replaceChildren(...D.forecasts.filter(x=>!x.hero).map(card));
+  views(D.brief.map(x=>x[1]),D.brief.map(x=>x[0]));
+  $('watch').replaceChildren(...D.watch.map(w=>E('tr',{},E('td',{text:w[0]}),E('td',{class:'n num'},E('b',{text:w[1]})),E('td',{text:w[2]}),E('td',{text:w[3]}))));
+  if(D.policy)$('pol').append(`央行 ${D.policy.date} 決議來源：`,E('a',{href:D.policy.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:D.policy.src}));
+  $('more').replaceChildren(...D.topics.map(t=>E('tr',{},E('td',{},E('a',{href:t.id+'.html',text:t.name})),E('td',{text:(D.low||{})[t.id]||t.h1}),t.kpi?E('td',{class:'n'},E('b',{text:t.kpi[0]}),E('small',{text:t.kpi[1]})):E('td',{class:'n'},E('b',{text:'—'})))),...(D.more||[]).map(m=>E('tr',{},E('td',{},E('a',{href:m.id+'.html',text:m.name}),E('small',{text:m.group})),E('td',{text:(D.low||{})[m.id]||m.h1}),(D.low||{})[m.id]?E('td',{class:'n'},E('b',{text:'—'})):E('td',{class:'n'},E('b',{text:m.kpi[1]}),E('small',{text:m.kpi[0]})))));
+  dbt(D.db);
+  $('note').append(E('p',{text:'首頁只放可信度中以上的預測，依過去的誤差與命中率評定。文字依固定規則由數據產生。每天傍晚更新，並存下當天的預測，之後用來對答案。'}),E('p',{text:'本站使用公開資料，為研究參考，不是投資建議。'}));
+});
+</script>
+</body>
+</html>

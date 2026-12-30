@@ -6,52 +6,75 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>台灣景氣儀表</title>
 <meta name="description" content="台灣景氣與物價的預測：GDP、CPI 與企業營收。使用公開資料，每天更新。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@500;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<meta name="theme-color" content="#081a63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231a3cc0'/%3E%3Cpath d='M4 50 20 38l10 6L44 12l8 18 8-8' fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&family=Bodoni+Moda:opsz,wght@6..96,500&display=swap" rel="stylesheet">
+<style>
+/* 首頁：景氣稜線。內頁樣式在 app.css。標題 Noto Serif TC 900、數字 Bodoni Moda、內文 Noto Sans TC */
+:root{--k0:#081a63;--k1:#1a3cc0;--ink:#0b1b5e;--pap:#e7ecff;--fg:#f2f5ff;--hot:#ffd36b;--g:clamp(18px,4.2vw,72px);--d:"Noto Serif TC","Songti TC","PMingLiU",serif;--n:"Bodoni Moda","Didot","Noto Serif TC",serif;--b:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--k0);color:var(--fg);font:400 16px/1.75 var(--b);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-underline-offset:.24em}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3{font-family:var(--d);font-weight:900;letter-spacing:-.045em;text-wrap:balance}h2{font-size:clamp(34px,4.9vw,84px);line-height:1.1}
+.num{font-family:var(--n);font-weight:500;letter-spacing:-.035em;line-height:.88;font-variant-numeric:lining-nums tabular-nums;font-optical-sizing:none;font-variation-settings:"opsz" 28}
+.sg{font:500 .62em/1 var(--b);letter-spacing:0;vertical-align:.12em;margin-right:.06em}
+:focus-visible{outline:3px solid var(--hot);outline-offset:4px}
+.stage{position:relative}.view{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--k0) url(fallback.jpg) center/cover}.view canvas{display:block;width:100%;height:100%}
+.view::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,26,99,.55),rgba(8,26,99,0) 26%,rgba(8,26,99,0) 50%,rgba(8,26,99,.86))}
+.view::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(9,26,104,.94) 22%,rgba(9,26,104,.7) 37%,rgba(9,26,104,0) 56%);opacity:0;transition:opacity .5s}.view.on::before{opacity:1}.view.hero::before{opacity:1;background:radial-gradient(ellipse 64% 60% at 6% 100%,rgba(9,26,104,.93) 38%,rgba(9,26,104,0))}
+.lb{position:absolute;left:0;top:0;z-index:2;pointer-events:none;white-space:nowrap;font-size:15px;font-weight:700;line-height:1.2;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #0a1c6e,0 0 3px #0a1c6e}.lb b{font:500 26px/1 var(--n);font-variation-settings:"opsz" 28;letter-spacing:-.03em;margin-left:8px}.show .lb.go{opacity:1}
+.yr{position:absolute;left:0;top:0;z-index:2;pointer-events:none;font-size:17px;opacity:0;transition:opacity .3s}.time .yr{opacity:.92}
+.steps{position:relative;z-index:3;margin-top:-100vh;margin-top:-100svh;pointer-events:none}.step{min-height:100vh;min-height:100svh;padding:clamp(18px,2.6vw,40px) var(--g) clamp(24px,3.4vw,52px);display:flex;flex-direction:column;justify-content:flex-end}.step>*{pointer-events:auto}.step+.step{margin-top:42vh;justify-content:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:auto;font-size:15px}.mark{font:900 26px/1 var(--d);letter-spacing:-.04em;white-space:nowrap;text-decoration:none}.top nav{display:flex;gap:24px}.top nav a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.top nav a:hover{text-decoration:underline}
+h1{font-size:clamp(44px,min(7vw,14vh),140px);line-height:1.1;letter-spacing:-.055em;margin-left:-.03em}h1 span{display:block}
+.ld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end;margin-top:clamp(14px,1.8vw,28px)}.ld p{max-width:34em;font-size:clamp(16px,1.25vw,19px)}.ld small{display:block;font-size:14px;margin-top:8px}.big{text-align:right}.big b{display:block;font-size:clamp(76px,10.5vw,184px)}.big span{display:block;font-size:14px;font-weight:500;margin-top:14px}
+.panel{width:min(100%,520px)}.panel h2{margin-bottom:18px}.panel p{font-size:17px;max-width:30em;text-wrap:pretty}
+.rd{display:flex;align-items:flex-end;gap:clamp(20px,2.6vw,42px);margin:26px 0 6px}.rd .num{display:block;font-size:clamp(46px,4.6vw,76px);white-space:nowrap}.rd small{display:block;font-size:14px;margin-bottom:8px}
+.sc{display:flex;align-items:center;gap:14px}.sc button{flex:none;width:52px;height:52px;border-radius:50%;background:var(--hot);color:var(--ink);display:grid;place-items:center}.sc svg{width:20px;height:20px}
+input[type=range]{appearance:none;-webkit-appearance:none;flex:1;height:48px;background:none;margin:0;cursor:grab}input[type=range]::-webkit-slider-runnable-track{height:2px;background:#9db4ff}input[type=range]::-moz-range-track{height:2px;background:#9db4ff}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:38px;margin-top:-18px;background:#fff;border-radius:6px}input[type=range]::-moz-range-thumb{width:12px;height:38px;background:#fff;border:0;border-radius:6px}
+.nm{font-size:14px}.nm i{display:inline-block;width:16px;height:12px;background:#0a1a5c;border:1px solid #6f8cf5;margin-right:7px;vertical-align:-1px}
+.li li{display:flex;justify-content:space-between;align-items:baseline;gap:18px;border-top:1px solid rgba(242,245,255,.34);padding:8px 0;font:900 clamp(18px,1.6vw,26px)/1.35 var(--d);letter-spacing:-.03em}.li li b{font-size:1.35em}.li h3{font:700 15px/1.4 var(--b);letter-spacing:0;margin:18px 0 6px}
+.duo{display:flex;gap:clamp(28px,4vw,64px);margin:26px 0 20px}.duo b{display:block;font-size:clamp(64px,7.6vw,132px)}.duo span{display:block;font-size:15px;font-weight:700;margin-top:12px}
+/* 淺色：預測 */
+.pap{position:relative;z-index:4;background:var(--pap);color:var(--ink);padding:clamp(64px,9vw,156px) var(--g)}.ink{position:relative;z-index:4;background:var(--k0);padding:clamp(64px,9vw,156px) var(--g)}
+.fcs{margin-top:clamp(30px,4.5vw,76px)}.fc{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1.1fr);gap:16px clamp(24px,4vw,72px);align-items:end;padding:clamp(22px,2.7vw,44px) 0;border-top:1.5px solid var(--ink);text-decoration:none}.fc:last-child{border-bottom:1.5px solid var(--ink)}
+.fc h3{font-size:clamp(22px,2vw,34px);line-height:1.3;letter-spacing:-.03em}.fc:hover h3{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}.fc .v b{display:block;font-size:clamp(76px,9.6vw,168px)}.fc .v small{display:block;font-size:14px;font-weight:500;margin-top:12px}
+.gt{position:relative;height:30px;border-bottom:1.5px solid var(--ink);margin:8px 0 6px}.gt i{position:absolute;bottom:0;height:12px;background:#5b86ff}.gt s{position:absolute;bottom:0;width:4px;height:30px;margin-left:-2px;background:var(--ink)}.gt u{position:absolute;bottom:0;width:1.5px;height:20px;background:var(--ink)}.ax{display:flex;justify-content:space-between;font-size:13px}.mk{font-size:13px}.say{font-size:16px;line-height:1.7}.fk{font-size:14px;margin-top:8px}.fk b{margin-right:8px}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(28px,4.4vw,80px);margin-top:clamp(30px,4vw,64px)}.why h3{font-size:clamp(22px,2vw,32px);letter-spacing:-.03em;margin-bottom:10px}
+.wt{margin-top:clamp(26px,3.6vw,60px)}.wt li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.7fr) minmax(0,1.2fr) minmax(0,1.5fr);gap:4px 28px;align-items:baseline;border-top:1px solid rgba(242,245,255,.4);padding:16px 0}.wt h3{font-size:clamp(20px,1.8vw,28px);letter-spacing:-.03em}.wt b{font-size:clamp(34px,3.2vw,54px)}
+.sec2{margin-top:clamp(64px,8vw,132px)}
+.ix{margin-top:clamp(28px,4vw,64px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,90px)}.ix a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 18px;align-items:end;border-top:1.5px solid var(--ink);padding:16px 0 18px;text-decoration:none}.ix h3{font-size:clamp(22px,2.1vw,34px);line-height:1.2;letter-spacing:-.035em}.ix a:hover h3{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}.ix p{font-size:15px;line-height:1.6;grid-column:1}.ix .kv{grid-row:1/3;grid-column:2;text-align:right}.ix .kv b{display:block;font-size:clamp(34px,3.4vw,56px)}.ix .kv.t b{font:900 24px/1.2 var(--d);letter-spacing:-.03em}.ix small{font-size:13px;display:block;margin-top:6px;max-width:11em}
+details{margin-top:36px}summary{cursor:pointer;font-weight:700;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.24em;list-style:none}summary::-webkit-details-marker{display:none}.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-size:13px;padding:6px 10px 6px 0}td{padding:8px 10px 8px 0;border-top:1px solid rgba(11,27,94,.3);vertical-align:top}td small{display:block;font-size:13px}.n{text-align:right}td.num{font:inherit;letter-spacing:0;font-variant-numeric:tabular-nums}.bad{color:#b3261e;font-weight:700}
+.note{font-size:14px;margin-top:26px;max-width:70ch}.note p+p{margin-top:8px}
+.nogl canvas,.nogl .lb,.nogl .yr{display:none}
+@media(max-width:899px){.top nav{display:none}.mark{font-size:23px}h1{font-size:clamp(38px,12.2vw,84px)}.ld{grid-template-columns:minmax(0,1fr);gap:16px}.ld p{font-size:16px}.big{display:flex;align-items:flex-end;gap:14px;text-align:left}.big b{font-size:88px}.big span{margin:0 0 2px;max-width:11em}
+.view::before{display:none}.yr{display:none}.step+.step{margin-top:56vh;justify-content:flex-end;padding-bottom:0}.panel{width:auto;margin-inline:calc(var(--g)*-1);padding:76px var(--g) 28px;background:linear-gradient(rgba(9,26,104,0),rgba(9,26,104,.92) 84px)}.panel p{font-size:16px}.panel h2{margin-bottom:12px}.lb{font-size:13px}.lb b{font-size:21px;margin-left:6px}.li h3{margin:12px 0 4px}.li li{padding:5px 0;font-size:18px}
+.fc{grid-template-columns:minmax(0,1fr)}.fc .v b{font-size:92px}.why,.ix{grid-template-columns:minmax(0,1fr)}.wt li{grid-template-columns:minmax(0,1fr) auto}.wt li span{font-size:15px}.wt li span:last-child{grid-column:1/-1}.wt li>b{grid-column:2;grid-row:1;text-align:right}.hs{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-<header class="band top"><div class="wrap">
-  <nav class="nav" id="nav" aria-label="主題"></nav>
-  <div class="meta"><b>台灣景氣儀表</b><span class="num" id="mo"></span><span class="sp"></span><span class="chip" id="pill">讀取中</span></div>
-  <h1 id="h1">讀取中…</h1><p class="lead" id="lead"></p>
-  <a class="hero" id="hero" hidden></a>
-</div></header>
-
-<section class="band"><div class="wrap"><h2>我們的預測</h2><p class="sub">點任何一格，可以看計算方法和改變看法的條件。</p><div class="fcs" id="fcs"></div></div></section>
-
-<section class="band"><div class="wrap"><h2>為什麼這樣看</h2><ul class="view" id="view" style="margin-top:12px"></ul><p class="note" id="pol" style="margin:8px 0 0"></p></div></section>
-
-<section class="band"><div class="wrap"><h2>哪些變化會讓我們改看法</h2><div class="tw"><table><thead><tr><th>指標</th><th class="n">現在</th><th>門檻</th><th>代表什麼</th></tr></thead><tbody id="watch"></tbody></table></div></div></section>
-
-<section class="band"><div class="wrap"><h2>全部主題</h2>
-  <details><summary>展開每一頁的結論</summary><div class="tw more"><table><thead><tr><th>主題</th><th>結論</th><th class="n">代表數字</th></tr></thead><tbody id="more"></tbody></table></div></details>
-  <details><summary id="dsum"></summary><div class="tw"><table><thead><tr><th>資料</th><th>最新一期</th><th class="hs">起點</th><th class="n hs">序列數</th><th>狀態</th></tr></thead><tbody id="db"></tbody></table></div></details>
-  <div class="note" id="note"></div></div></section>
-
-<script src="app.js"></script>
-<script>
-nav('index');
-const pc=v=>v+'%';
-// 機率：長條，標出平常的水準
-const barP=d=>E('div',{class:'gz'},E('div',{class:'gt'},E('i',{style:`width:${d.p}%`}),d.base==null?null:E('u',{style:`left:${d.base}%`})),E('div',{class:'ax num'},E('span',{text:'0%'}),E('span',{text:'100%'})));
-// 區間：色帶是預測範圍，圓點是中間值，直線是對照
-const barR=d=>{const [a,b]=d.ax,x=v=>Math.max(0,Math.min(100,(v-a)/(b-a)*100)),[lo,hi,m]=d.r;return E('div',{class:'gz'},E('div',{class:'gt'},E('i',{class:'rg',style:`left:${x(lo)}%;width:${x(hi)-x(lo)}%`}),...d.marks.map(k=>E('u',{style:`left:${x(k[1])}%`})),m==null?null:E('s',{style:`left:${x(m)}%`})),E('div',{class:'ax num'},E('span',{text:(a<0?'−'+-a:a)+'%'}),E('span',{text:b+'%'})),E('div',{class:'mk'},E('i'),d.marks.map(k=>`${k[0]}${/[A-Za-z%\d]$/.test(k[0])?'':' '+(k[1]<0?'−'+Math.abs(k[1]).toFixed(1):(+k[1]).toFixed(Number.isInteger(k[1])?0:1))+'%'}`).join('、')))};
-const prev=d=>d.prev&&d.prev[0]!=d.prev[2]?E('span',{class:'pv',text:`${d.prev[1].slice(5).replace('-','/')} 是 ${d.prev[0]}`}):null;
-const card=d=>E('a',{class:'fc',href:d.id+'.html'},E('span',{class:'q',text:d.q}),E('span',{class:'v'},E('b',{class:'num',text:d.v}),E('small',{text:d.vs}),prev(d)),d.kind=='p'?barP(d):barR(d),E('span',{class:'say',text:d.say}),E('span',{class:'fk'},E('b',{text:'可信度 '+d.grade}),d.track));
-load('data/index.json',D=>{
-  $('mo').textContent=`更新 ${D.updated}`;pill(D.sources_ok,D.sources);if((D.fail||[]).length){$('pill').textContent=`${D.fail.length} 頁沿用舊資料`;$('pill').className='chip bad'}
-  $('h1').textContent=D.h.join('，');$('lead').textContent=D.lead;
-  const h=D.forecasts.find(x=>x.hero);
-  if(h){$('hero').hidden=false;$('hero').href=h.id+'.html';$('hero').append(E('span',{class:'q',text:h.q}),E('span',{class:'v'},E('b',{class:'num',text:h.v}),E('small',{text:h.vs}),prev(h)),E('div',{class:'pb'},...h.tri.map((t,i)=>E('i',{class:'pc'+i,style:`flex:${Math.max(t[1],1.5)}`}))),E('div',{class:'pbl'},...h.tri.map((t,i)=>E('span',{},E('i',{class:'pc'+i}),`${t[0]} ${t[1]}%`))),E('span',{class:'say',text:h.say}),E('span',{class:'fk'},E('b',{text:'可信度 '+h.grade}),h.track))}
-  $('fcs').replaceChildren(...D.forecasts.filter(x=>!x.hero).map(card));
-  views(D.brief.map(x=>x[1]),D.brief.map(x=>x[0]));
-  $('watch').replaceChildren(...D.watch.map(w=>E('tr',{},E('td',{text:w[0]}),E('td',{class:'n num'},E('b',{text:w[1]})),E('td',{text:w[2]}),E('td',{text:w[3]}))));
-  if(D.policy)$('pol').append(`央行 ${D.policy.date} 決議來源：`,E('a',{href:D.policy.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:D.policy.src}));
-  $('more').replaceChildren(...D.topics.map(t=>E('tr',{},E('td',{},E('a',{href:t.id+'.html',text:t.name})),E('td',{text:(D.low||{})[t.id]||t.h1}),t.kpi?E('td',{class:'n'},E('b',{text:t.kpi[0]}),E('small',{text:t.kpi[1]})):E('td',{class:'n'},E('b',{text:'—'})))),...(D.more||[]).map(m=>E('tr',{},E('td',{},E('a',{href:m.id+'.html',text:m.name}),E('small',{text:m.group})),E('td',{text:(D.low||{})[m.id]||m.h1}),(D.low||{})[m.id]?E('td',{class:'n'},E('b',{text:'—'})):E('td',{class:'n'},E('b',{text:m.kpi[1]}),E('small',{text:m.kpi[0]})))));
-  dbt(D.db);
-  $('note').append(E('p',{text:'首頁只放可信度中以上的預測，依過去的誤差與命中率評定。文字依固定規則由數據產生。每天傍晚更新，並存下當天的預測，之後用來對答案。'}),E('p',{text:'本站使用公開資料，為研究參考，不是投資建議。'}));
-});
-</script>
+<main>
+<section class="stage" id="top">
+<div class="view hero" id="view"><canvas id="gl" role="img" aria-label="二十七條稜線，一條是一個製造業，左到右是 2008 年到現在，高低是生產年增率。最後面的電腦與電子業在最近兩年高高隆起。"></canvas><div id="yrs" aria-hidden="true"></div><div id="lbs" aria-hidden="true"></div></div>
+<div class="steps">
+<div class="step" data-k="hero"><header class="top"><a class="mark" href="./">台灣景氣儀表</a><nav aria-label="主題" id="tn"></nav></header>
+<h1 id="h1"><span>讀取中</span></h1><div class="ld"><p><span id="lead"></span><small><span id="mo"></span><span id="pill"></span></small></p><div class="big" id="hb" hidden><b class="num"></b><span></span></div></div></div>
+<div class="step" data-k="time" id="time"><div class="panel"><h2>一條稜線，<br>一個製造業。</h2><p>高低是生產年增率，三個月平均。拖曳月份，看當時有多少業別在成長。</p>
+<div class="rd"><div><small>月份</small><span class="num" id="rm">—</span></div><div><small>成長的業別</small><span class="num" id="ru">—</span></div></div>
+<div class="sc"><button type="button" id="play" aria-label="播放"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg></button><input type="range" id="rg" min="0" max="1" step="1" aria-label="月份"></div><p class="nm"><i></i>暗色的時段是國發會認定的收縮期</p></div></div>
+<div class="step" data-k="now" id="now"><div class="panel"><h2 id="nh">站在現在，<br>看截面。</h2><div class="li"><h3>成長最快</h3><ul id="hi"></ul><h3>衰退最多</h3><ul id="lo"></ul></div></div></div>
+<div class="step" data-k="ai" id="ai"><div class="panel"><h2>最高的那座山，<br>是 AI。</h2><div class="duo"><div><b class="num" id="va">—</b><span>AI 活動指數</span></div><div><b class="num" id="vn">—</b><span>非 AI 活動指數</span></div></div><p id="at"></p></div></div>
+</div></section>
+<section class="pap" id="fc"><h2>我們的預測</h2><div class="fcs" id="fcs"></div></section>
+<section class="ink"><h2>為什麼這樣看</h2><div class="why" id="why"></div><div class="sec2"><h2>看到什麼，<br>我們會改看法。</h2><ul class="wt" id="watch"></ul></div></section>
+<section class="pap" id="all"><h2>全部主題</h2><nav class="ix" id="ix" aria-label="全部主題"></nav>
+<details><summary id="dsum">資料來源</summary><div class="tw"><table><thead><tr><th>資料</th><th>最新一期</th><th class="hs">起點</th><th class="n hs">序列數</th><th>狀態</th></tr></thead><tbody id="db"></tbody></table></div></details>
+<div class="note"><p>預測的可信度依過去的誤差與命中率評定，首頁只放中以上的。文字依固定規則由數據產生。每天傍晚更新，並存下當天的預測，之後用來對答案。</p><p>僅供內部研究參考，非商業用途，不是投資建議。資料版權屬各原始機構，請勿轉載。<a href="classic.html">舊版首頁</a></p></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js?v=33"></script>
+<script src="ridge.js?v=33"></script>
+<script src="home.js?v=33"></script>
 </body>
 </html>

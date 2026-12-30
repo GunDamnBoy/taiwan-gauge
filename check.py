@@ -2,7 +2,7 @@
 只有一期的 listrev，以及人工讀取的 housetw，失敗是正常的。"""
 import os,re,csv,sys,shutil,subprocess,time,glob
 from concurrent.futures import ThreadPoolExecutor
-G=os.path.dirname(os.path.abspath(__file__));MOD="build cpinow growth labor gdp finance cycle outlook policy price jobs credit housing daily rates early native mix revenue food world mood atlas twmd overview".split()
+G=os.path.dirname(os.path.abspath(__file__));MOD="build cpinow growth ridge labor gdp finance cycle outlook policy price jobs credit housing daily rates early native mix revenue food world mood atlas twmd overview".split()
 src={m:open(f'{G}/{m}.py').read() for m in MOD}
 csvs=[os.path.basename(f)[:-4] for f in glob.glob(G+'/db/*.csv')]
 def uses(m,k):return re.search(r'(?<![A-Za-z_])'+k+r'(?![A-Za-z_])',src[m])

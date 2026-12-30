@@ -36,6 +36,9 @@
 | `atlas.py` | 常用指標的圖冊 |
 | `twmd.py` | 台灣總體資料集 TW-MD／TW-QD：統一代號、轉換碼與季節調整，輸出 `data/twmd*.csv`、`data/twqd.csv` |
 | `overview.py` | 總覽：合成各主題結論，輸出 `data/index.json`（首頁與 daily-desk 卡片共用） |
+| `ridge.py` | 首頁稜線的資料，輸出 `data/ridge.json`。只給畫面用，不影響預測 |
+| `home.js`、`ridge.js` | 首頁的文字與 3D 稜線。內頁頁首的稜線背景在 `app.js` 的 `ridgeBg` |
+| `classic.html`、`classic.css` | 2026-12-30 改版前的首頁 |
 | `index.html`、`growth.html`、`gdp.html`、`labor.html`、`finance.html`、`inflation.html`、`cycle.html`、`outlook.html`、`policy.html` | 第一批九個頁面，第二批的頁面只是外殼。共用 `app.css`、`app.js` |
 
 本機執行：`python fetch.py && python items.py`，再依 `.github/workflows/update.yml` 的順序執行各模組，再用 `python -m http.server` 開頁面。
