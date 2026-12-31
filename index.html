@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>台灣景氣儀表</title>
+<title>稜線 Ridgeline｜台灣景氣監測</title>
+<meta name="apple-mobile-web-app-title" content="稜線">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Crect width='64' height='64' rx='14'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0h64v64H0z' fill='%231a3cc0'/%3E%3Cpath d='M5 49 20 37l10 6L43 13l8 18 8-7' fill='none' stroke='%23fff' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="description" content="台灣景氣與物價的預測：GDP、CPI 與企業營收。使用公開資料，每天更新。">
 <meta name="theme-color" content="#081a63">
@@ -51,6 +52,7 @@ details{margin-top:36px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 .view::before{display:none}.yr{display:none}.step+.step{margin-top:56vh;justify-content:flex-end;padding-bottom:0}.panel{width:auto;margin-inline:calc(var(--g)*-1);padding:76px var(--g) 28px;background:linear-gradient(rgba(9,26,104,0),rgba(9,26,104,.92) 84px)}.panel p{font-size:16px}.panel h2{margin-bottom:12px}.lb{font-size:13px}.lb b{font-size:21px;margin-left:6px}.li h3{margin:12px 0 4px}.li li{padding:5px 0;font-size:18px}
 .fc{grid-template-columns:minmax(0,1fr)}.fc .v b{font-size:92px}.why,.ix{grid-template-columns:minmax(0,1fr)}.wt li{grid-template-columns:minmax(0,1fr) auto}.wt li span{font-size:15px}.wt li span:last-child{grid-column:1/-1}.wt li>b{grid-column:2;grid-row:1;text-align:right}.hs{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.mark i{font:500 .8em/1 var(--n);font-optical-sizing:none;font-variation-settings:"opsz" 13;letter-spacing:-.01em;margin-left:.22em}.mark small{display:inline-block;font:500 14px/1.25 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:0;margin-left:14px;padding-left:14px;border-left:1px solid currentColor;vertical-align:.2em}@media(min-width:761px) and (max-width:1180px){.mark small{display:none}}@media(max-width:760px){.mark small{margin-left:10px;padding-left:10px}}
 </style>
 </head>
 <body>
@@ -58,7 +60,7 @@ details{margin-top:36px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <section class="stage" id="top">
 <div class="view hero" id="view"><canvas id="gl" role="img" aria-label="二十七條稜線，一條是一個製造業，左到右是 2008 年到現在，高低是生產年增率。最後面的電腦與電子業在最近兩年高高隆起。"></canvas><div id="yrs" aria-hidden="true"></div><div id="lbs" aria-hidden="true"></div></div>
 <div class="steps">
-<div class="step" data-k="hero"><header class="top"><a class="mark" href="./">台灣景氣儀表</a><nav aria-label="主題" id="tn"></nav></header>
+<div class="step" data-k="hero"><header class="top"><a class="mark" href="./">稜線 <i>Ridgeline</i><small>台灣景氣監測</small></a><nav aria-label="主題" id="tn"></nav></header>
 <h1 id="h1"><span>讀取中</span></h1><div class="ld"><p><span id="lead"></span><small><span id="mo"></span><span id="pill"></span></small></p><div class="big" id="hb" hidden><b class="num"></b><span></span></div></div></div>
 <div class="step" data-k="time" id="time"><div class="panel"><h2>一條稜線，<br>一個製造業。</h2><p>高低是生產年增率，三個月平均。拖曳月份，看當時有多少業別在成長。</p>
 <div class="rd"><div><small>月份</small><span class="num" id="rm">—</span></div><div><small>成長的業別</small><span class="num" id="ru">—</span></div></div>
