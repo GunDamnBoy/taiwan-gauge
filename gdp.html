@@ -38,13 +38,13 @@
 
 <section class="band"><div class="wrap"><h2>怎麼算</h2><div class="note" id="note"></div></div></section>
 
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 <script>
 nav('gdp');
 load('data/gdp.json',D=>{
   const P=D.path,md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
   $('mo').textContent=`${D.ql}`;$('h1').textContent=D.h1;$('lead').textContent=D.lead;$('pill').textContent='每日重估';$('pill').className='chip ok';
-  kpi([['本季估計',f(D.est,1)+'%',`上季 ${f(D.prev)}%`],['七成區間',`${f(D.lo,0)}–${f(D.hi,0)}%`,`上下 ${f(D.band,1)} 個百分點`],D.official?['官方預測',f(D.official.v)+'%',`${md(D.official.date)} 主計總處`]:['季節常態',f(D.base,1)+'%','不看月指標'],['已有月資料',`${D.got}/${D.total}`,'四個指標各三個月']]);
+  kpi([['本季估計',f(D.est,1)+'%',`上季 ${f(D.prev)}%`],['七成區間',`${f(D.lo,0)}～${f(D.hi,0)}%`,`上下 ${f(D.band,1)} 個百分點`],D.official?['官方預測',f(D.official.v)+'%',`${md(D.official.date)} 主計總處`]:['季節常態',f(D.base,1)+'%','不看月指標'],['已有月資料',`${D.got}/${D.total}`,'四個指標各三個月']]);
   views(D.view,['現在','我們和官方的差別','接下來看什麼']);if(!D.official)$('view').children[1].querySelector('b').textContent='判斷';
   if(D.official)$('of').append(`官方預測（${D.official.date}）來源：`,E('a',{href:D.official.url,target:'_blank',rel:'noreferrer',style:'color:inherit',text:D.official.src}));
   const tr=(...c)=>E('tr',{},...c.map((x,i)=>x instanceof Node?x:E('td',{class:i?'n':'',text:x})));
@@ -55,7 +55,7 @@ load('data/gdp.json',D=>{
   legend('lgB',['act','final'],['var(--s0)','var(--s1)']);line('pB',D.bt,['act','final'],['var(--s0)','var(--s1)'],999,{h:300,d:1,lab:qq,aria:'GDP 年增率實際值與模型估計'});
   $('use').replaceChildren(...D.use.map((u,i)=>tr(i<2?bd(u.n):u.n,f(u.all),f(u.pre),f(u.rec))));
   const [A,F,R,S]=D.use;
-  $('unote').append(E('p',{text:`有用的地方：月資料到齊後，誤差是 ${f(F.all)} 個百分點，比直接用上季值的 ${f(R.all)} 小 ${f((1-F.all/R.all)*100,0)}%。`}),E('p',{text:`限制一：現在這個時點還缺一半以上的月資料，誤差是 ${f(A.all)}。在 2012 至 2019 年的平穩時期，它${A.pre>S.pre?`還輸給只用季節常態的 ${f(S.pre)}`:`只比季節常態的 ${f(S.pre)} 略好`}。`}),E('p',{text:'限制二：我們試過幾十種組合才選出這個模型，所以回測成績偏樂觀。回測用的也是修正後的數字，不是當年第一次公布的數字。真正的成績要看下面的即時紀錄。'}),E('p',{text:'限制三：亞特蘭大聯準銀行分別預估消費、投資、出口、進口再加總。我們也試了這個作法，在台灣的誤差比較大，因為進口與存貨很難估，所以沒有採用。'}));
+  $('unote').append(E('p',{text:`有用的地方：月資料到齊後，誤差是 ${f(F.all)} 個百分點，比直接用上季值的 ${f(R.all)} 小 ${f((1-F.all/R.all)*100,0)}%。`}),E('p',{text:`限制一：這個誤差是以「一半以上的月資料還沒公布」的時點算的，數字是 ${f(A.all)} 個百分點。現在 ${D.total} 筆月資料到了 ${D.got} 筆。在 2012 至 2019 年的平穩時期，它${A.pre>S.pre?`還輸給只用季節常態的 ${f(S.pre)}`:`只比季節常態的 ${f(S.pre)} 略好`}。`}),E('p',{text:'限制二：我們試過幾十種組合才選出這個模型，所以回測成績偏樂觀。回測用的也是修正後的數字，不是當年第一次公布的數字。真正的成績要看下面的即時紀錄。'}),E('p',{text:'限制三：亞特蘭大聯準銀行分別預估消費、投資、出口、進口再加總。我們也試了這個作法，在台灣的誤差比較大，因為進口與存貨很難估，所以沒有採用。'}));
   $('mih').textContent=`這一季的月資料到了 ${D.got}/${D.total}`;const q=+D.q[5],ms=[3*q-2,3*q-1,3*q];
   $('mi').replaceChildren(E('tr',{},E('th',{text:'指標'}),...ms.map(m=>E('th',{class:'n',text:m+' 月'}))),...Object.entries(D.miss).map(([n,v])=>E('tr',{},E('td',{text:n}),...ms.map(m=>E('td',{class:'n',text:v.includes(m)?'—':'✓'})))));
   $('se').replaceChildren(...D.sens.map(x=>tr(x.n,'−'+f(x.s,1),sg(x.v,1))));$('se').prepend(E('tr',{},E('th',{text:'指標'}),E('th',{class:'n',text:'年增率少'}),E('th',{class:'n',text:'估計改變'})));
