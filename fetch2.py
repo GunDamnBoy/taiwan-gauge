@@ -104,13 +104,18 @@ def cci_out(D):
         v = min(V, key=lambda v: (-V.count(v), V.index(v)))   # 先看多數報告的寫法，再看最早的報告，也就是當月那一份
         for n, x in zip(("總指數", "國內物價水準", "家庭經濟狀況", "國內經濟景氣", "就業機會", "投資股票時機", "購買耐久財時機"), v): yield n, p, x
 
+def cci_pdfs(years=()):
+    """消費者信心報告的檔名，由舊到新。網頁預設只列當年度，年初不到兩份時補查前一年度。"""
+    def q(y): return set(re.findall(r'cci/cci_\d+\.pdf', post("https://rcted.ncu.edu.tw/cci.asp", f"cci_year={y}").decode("utf-8", "replace")))
+    L = q("").union(*map(q, years))
+    if len(L) < 2: L |= q(dt.datetime.now(TZ).year - 1912)
+    return sorted(L)
+
 def s_cci():
     """中央大學消費者信心指數。官方只給 PDF：讀本月、上月、去年同月三列，優先採用總分等於六項平均的那一列。"""
     import pdfplumber
-    base = "https://rcted.ncu.edu.tw/"; have = {p for (_, p) in latest("cci")}; now = dt.datetime.now(TZ); L = []
-    for y in ([""] if len(have) > 100 else [""] + [str(k) for k in range(105, now.year - 1911)]):
-        t = post(base + "cci.asp", f"cci_year={y}").decode("utf-8", "replace"); L += re.findall(r'cci/cci_\d+\.pdf', t)
-    L = sorted(set(L)); D = {}
+    base = "https://rcted.ncu.edu.tw/"; have = {p for (_, p) in latest("cci")}; now = dt.datetime.now(TZ); D = {}
+    L = cci_pdfs(() if len(have) > 100 else range(105, now.year - 1911))
     for f in L[-2:] if len(have) > 100 else L:
         with tempfile.NamedTemporaryFile(suffix=".pdf") as h:
             h.write(get(base + f)); h.flush()
@@ -386,7 +391,7 @@ def cci_dist(t, prev=False):
 def s_ccidist():
     """中央大學消費者信心調查的作答比例。歷史檔已存，平常只讀最新一份 PDF。"""
     import pdfplumber
-    base = "https://rcted.ncu.edu.tw/"; f = sorted(set(re.findall(r'cci/cci_\d+\.pdf', post(base + "cci.asp", "cci_year=").decode("utf-8", "replace"))))[-1]
+    base = "https://rcted.ncu.edu.tw/"; f = cci_pdfs()[-1]
     with tempfile.NamedTemporaryFile(suffix=".pdf") as h:
         h.write(get(base + f)); h.flush()
         with pdfplumber.open(h.name) as pdf: t = "\n".join(p.extract_text() or "" for p in pdf.pages)
